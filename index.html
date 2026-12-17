@@ -413,6 +413,25 @@
   </div>
 </div>
 
+<!-- HALAMAN WAJIB GANTI PIN (KHUSUS AGEN BARU) -->
+<div id="pageForceChangePin" class="hidden">
+  <div class="container">
+    <div class="card" style="max-width:420px;margin:20px auto;border:2px solid var(--gold);">
+      <h2 style="color:var(--navy);">🔐 Wajib Ganti PIN Baru</h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+        Demi keamanan akun Anda, Agen yang baru didaftarkan oleh Master Pulsa <b>wajib mengganti PIN bawaan</b> dengan PIN pribadi baru sebelum dapat bertransaksi.
+      </p>
+      <label>PIN Baru (4 Digit Angka)</label>
+      <input id="forceNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="Contoh: 4829">
+      <label>Ulangi PIN Baru (4 Digit Angka)</label>
+      <input id="forceConfirmPin" type="password" inputmode="numeric" maxlength="4" placeholder="Ketik ulang PIN baru">
+      <button class="success" style="width:100%;margin-top:12px;" onclick="simpanPinBaruAgen()">✅ Simpan PIN Baru &amp; Masuk</button>
+      <button type="button" style="width:100%;margin-top:8px;background:#e2e8f0;color:#334155;" onclick="logoutMp()">Keluar</button>
+      <div id="forcePinMsg"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 const WORKER_URL = 'https://tokomodern-ppob-webhook.kh7414589.workers.dev';
 const SYSTEM_FEE = 100;
@@ -773,18 +792,52 @@ async function prosesLoginMp() {
   }
 }
 
+
+async function simpanPinBaruAgen() {
+  const newPin = (document.getElementById('forceNewPin').value || '').trim();
+  const confirmPin = (document.getElementById('forceConfirmPin').value || '').trim();
+  if (!/^\d{4}$/.test(newPin)) return showMsg('forcePinMsg', 'PIN baru wajib berupa 4 digit angka.', 'err');
+  if (newPin !== confirmPin) return showMsg('forcePinMsg', 'Konfirmasi PIN baru tidak sama.', 'err');
+  if (newPin === String(currentMpUser?.pin || '')) return showMsg('forcePinMsg', 'PIN baru tidak boleh sama dengan PIN sementara dari Master Pulsa.', 'err');
+
+  showMsg('forcePinMsg', '⏳ Menyimpan PIN baru...', 'info');
+  try {
+    await db.collection('mpUsers').doc(currentMpUser.id).update({
+      pin: newPin,
+      mustChangePin: false,
+      pinChangedAt: Date.now()
+    });
+    currentMpUser.pin = newPin;
+    currentMpUser.mustChangePin = false;
+    enterApp();
+  } catch (e) {
+    showMsg('forcePinMsg', '❌ Gagal menyimpan PIN: ' + (e.message || e), 'err');
+  }
+}
+
 function logoutMp() {
   unsubs.forEach(fn => { try { fn(); } catch (_) {} });
   unsubs = [];
   currentMpUser = null;
   localStorage.removeItem('mpSession');
   document.getElementById('pageApp').classList.add('hidden');
+  document.getElementById('pageForceChangePin')?.classList.add('hidden');
   document.getElementById('btnLogout').classList.add('hidden');
   document.getElementById('pageAuth').classList.remove('hidden');
 }
 
 function enterApp() {
   document.getElementById('pageAuth').classList.add('hidden');
+  if (currentMpUser && currentMpUser.role === 'agen' && currentMpUser.mustChangePin === true) {
+    document.getElementById('pageApp').classList.add('hidden');
+    document.getElementById('btnLogout').classList.add('hidden');
+    document.getElementById('pageForceChangePin').classList.remove('hidden');
+    document.getElementById('forceNewPin').value = '';
+    document.getElementById('forceConfirmPin').value = '';
+    showMsg('forcePinMsg', '');
+    return;
+  }
+  document.getElementById('pageForceChangePin')?.classList.add('hidden');
   document.getElementById('pageApp').classList.remove('hidden');
   document.getElementById('btnLogout').classList.remove('hidden');
 
@@ -1100,6 +1153,7 @@ async function daftarkanAgenBaru() {
       brandSlug,
       phone,
       pin,
+      mustChangePin: true,
       markup,
       masterId: currentMpUser.id,
       masterName: currentMpUser.brandName || currentMpUser.name,
@@ -1108,7 +1162,7 @@ async function daftarkanAgenBaru() {
       createdAt: Date.now()
     });
     const link = `${location.origin}${location.pathname}?brand=${brandSlug}`;
-    const waText = `Halo Kak ${name}! Akun Agen Pulsa *${brandName}* sudah aktif.\nBuka link ini lalu Install jadi aplikasi:\n${link}\n\nLogin:\nNo WA: ${phone}\nPIN: ${pin}`;
+    const waText = `Halo Kak ${name}! Akun Agen Pulsa *${brandName}* sudah aktif.\nBuka link ini lalu Install jadi aplikasi:\n${link}\n\nLogin Pertama:\nNo WA: ${phone}\nPIN Sementara: ${pin}\n*(Saat pertama login, Anda wajib mengganti PIN dengan PIN pribadi baru)*`;
     showMsg('newAgenMsg', `✅ Agen <b>${brandName}</b> aktif!<br>Link: <input readonly value="${link}" style="margin:6px 0;" onclick="this.select()"><div class="flex"><button class="small" onclick="navigator.clipboard?.writeText('${link}');alert('Link disalin!')">📋 Salin Link</button><a href="https://wa.me/${normWa62(phone)}?text=${encodeURIComponent(waText)}" target="_blank"><button type="button" class="success small">📱 Kirim WA</button></a></div>`, 'ok');
     document.getElementById('newAgenName').value = '';
     document.getElementById('newAgenBrand').value = '';
