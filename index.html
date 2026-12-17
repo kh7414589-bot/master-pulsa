@@ -287,17 +287,20 @@
         </div>
       </div>
 
-      <!-- QRIS TOKO MODERN -->
+      <!-- QRIS TOKO MODERN (OTOMATIS) -->
       <div id="boxTopupQris" class="card">
-        <h2>📲 Isi Saldo via QRIS Toko Modern</h2>
+        <h2>⚡ Isi Saldo Otomatis via QRIS</h2>
         <div id="mpQrisPreview" class="qris-box" style="text-align:center;margin:8px 0;"></div>
         <p id="mpQrisNote" style="font-size:12px;color:var(--muted);text-align:center;"></p>
         <label>Nominal Isi Saldo (Rp)</label>
-        <input id="topupQrisAmount" type="number" placeholder="Minimal 20000" oninput="previewTopupUnique()">
-        <div id="topupUniqueHint" class="msg info hidden"></div>
-        <label>Upload Bukti Transfer</label>
-        <input id="topupQrisProof" type="file" accept="image/*">
-        <button class="success" style="width:100%;margin-top:10px;" onclick="submitTopupQris()">📤 Kirim Bukti Isi Saldo</button>
+        <input id="topupQrisAmount" type="number" placeholder="Minimal 10000">
+        <button id="btnBuatTopupAutoMp" class="success" style="width:100%;margin-top:10px;" onclick="buatTagihanTopupAutoMp()">⚡ Buat Tagihan QRIS Otomatis (Kode Unik)</button>
+        <div id="autoTopupBillBoxMp" class="hidden" style="margin-top:12px;background:#0f172a;color:#fff;border-radius:12px;padding:14px;text-align:center;">
+          <div style="font-size:11px;color:#94a3b8;">Transfer PERSIS sejumlah:</div>
+          <div id="autoTopupExactTextMp" style="font-size:24px;font-weight:800;color:#34d399;margin:4px 0;">Rp 0</div>
+          <div id="autoTopupExpiryTextMp" style="font-size:11px;color:#cbd5e1;margin-bottom:8px;">Berlaku 2 jam. Saldo otomatis masuk setelah transfer pas.</div>
+          <button type="button" class="small" style="background:#334155;color:#fff;" onclick="salinNominalAutoMp()">📋 Salin Nominal Persis</button>
+        </div>
         <div id="topupQrisMsg"></div>
       </div>
 
@@ -906,21 +909,34 @@ function startListeners() {
     note.textContent = qrisConfig.note || 'TOKO MODERN QRIS';
   }));
 
-  // 5. My topup history
-  unsubs.push(db.collection('mpTopups').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  // 5. My topup history (gabung tagihan QRIS Otomatis dari 'topups' + langsung Master dari 'mpTopups')
+  let cacheAutoTopups = [];
+  let cacheDirectTopups = [];
+  const renderMergedTopups = () => {
+    const list = [...cacheAutoTopups, ...cacheDirectTopups].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     const el = document.getElementById('myTopupHistory');
+    if (!el) return;
     el.innerHTML = list.length === 0 ? '<p style="color:var(--muted);font-size:12px;">Belum ada riwayat isi saldo.</p>' : list.map(t => {
       const cls = t.status === 'approved' ? 'ok' : (t.status === 'rejected' ? 'err' : 'pending');
-      const lbl = t.status === 'approved' ? 'Disetujui' : (t.status === 'rejected' ? 'Ditolak' : 'Menunggu');
+      const lbl = t.status === 'approved' ? 'Masuk Otomatis' : (t.status === 'rejected' ? 'Ditolak' : 'Menunggu Transfer');
+      const lblDirect = t.status === 'approved' ? 'Disetujui' : (t.status === 'rejected' ? 'Ditolak' : 'Menunggu');
+      const isAuto = t.source === 'master_pulsa' && t.mode === 'auto_qris';
       return `<div class="item-row">
         <div class="flex" style="justify-content:space-between;">
           <b>${rupiah(t.exactAmount || t.amount)}</b>
-          <span class="badge ${cls}">${lbl}</span>
+          <span class="badge ${cls}">${isAuto ? lbl : lblDirect}</span>
         </div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${t.method === 'master' ? 'Ke Master Pulsa' : 'QRIS Toko Modern'} • ${new Date(t.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${t.method === 'master' ? 'Ke Master Pulsa' : 'QRIS Otomatis'} • ${new Date(t.createdAt || Date.now()).toLocaleString('id-ID')}</div>
       </div>`;
     }).join('');
+  };
+  unsubs.push(db.collection('topups').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
+    cacheAutoTopups = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.source === 'master_pulsa');
+    renderMergedTopups();
+  }));
+  unsubs.push(db.collection('mpTopups').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
+    cacheDirectTopups = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderMergedTopups();
   }));
 
   // 6. My orders
@@ -1043,35 +1059,80 @@ function switchAgenTopupMode(mode) {
   document.getElementById('boxTopupMaster').classList.toggle('hidden', mode !== 'master');
 }
 
-async function submitTopupQris() {
-  const amt = Math.round(Number(document.getElementById('topupQrisAmount').value || 0));
-  const file = document.getElementById('topupQrisProof').files[0];
-  if (!amt || amt < 10000) return showMsg('topupQrisMsg', 'Minimal isi saldo Rp 10.000.');
-  if (!file) return showMsg('topupQrisMsg', 'Upload foto bukti transfer terlebih dahulu.');
-  const hint = document.getElementById('topupUniqueHint');
-  const exactAmount = Number(hint.dataset.exact || amt);
-  showMsg('topupQrisMsg', '⏳ Mengirim bukti transfer...', 'info');
+let lastAutoTopupExactMp = 0;
+let isMpTopupBusy = false;
+
+async function buatTagihanTopupAutoMp() {
+  if (isMpTopupBusy || !currentMpUser) return;
+  const baseAmount = Math.round(Number(document.getElementById('topupQrisAmount')?.value || 0));
+  if (!baseAmount || baseAmount < 10000) return showMsg('topupQrisMsg', 'Minimal isi saldo QRIS otomatis Rp 10.000.', 'err');
+
+  const btn = document.getElementById('btnBuatTopupAutoMp');
+  isMpTopupBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Membuat kode unik...'; }
   try {
-    const proofData = await fileToCompressedDataUrl(file, 700, 0.65);
-    await db.collection('mpTopups').add({
-      method: 'qris',
+    const now = Date.now();
+    // Cek semua tagihan pending lintas Toko Modern + Master Pulsa + Agen agar kode unik tidak bentrok
+    const pendingSnap = await db.collection('topups').where('status', '==', 'pending').get();
+    const usedAmounts = new Set(
+      pendingSnap.docs
+        .map(d => d.data())
+        .filter(x => !x.expiresAt || x.expiresAt > now)
+        .map(x => Number(x.exactAmount || x.amount || 0))
+    );
+    let uniqueCode = 0;
+    let exactAmount = 0;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const code = Math.floor(101 + Math.random() * 898);
+      const candidate = baseAmount + code;
+      if (!usedAmounts.has(candidate)) {
+        uniqueCode = code;
+        exactAmount = candidate;
+        break;
+      }
+    }
+    if (!exactAmount) {
+      return showMsg('topupQrisMsg', 'Antrean kode unik sedang penuh, coba ubah nominal sedikit (misal +Rp 1.000).', 'err');
+    }
+    const expiresAt = now + (2 * 60 * 60 * 1000);
+    await db.collection('topups').add({
       userId: currentMpUser.id,
       userName: currentMpUser.name,
       userBrand: currentMpUser.brandName || currentMpUser.name,
+      userPhone: currentMpUser.phone,
       userRole: currentMpUser.role,
-      targetMasterId: '',
-      amount: amt,
+      source: 'master_pulsa',
+      baseAmount,
+      uniqueCode,
       exactAmount,
-      proofData,
+      amount: exactAmount,
+      mode: 'auto_qris',
+      note: `QRIS Otomatis Master Pulsa (${currentMpUser.brandName || currentMpUser.name}) - Kode ${uniqueCode}`,
       status: 'pending',
-      createdAt: Date.now()
+      createdAt: now,
+      expiresAt
     });
+    lastAutoTopupExactMp = exactAmount;
+    document.getElementById('autoTopupBillBoxMp').classList.remove('hidden');
+    document.getElementById('autoTopupExactTextMp').textContent = rupiah(exactAmount);
+    document.getElementById('autoTopupExpiryTextMp').textContent = 'Berlaku sampai ' + new Date(expiresAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + '. Saldo deposit otomatis masuk setelah transfer pas.';
     document.getElementById('topupQrisAmount').value = '';
-    document.getElementById('topupQrisProof').value = '';
-    hint.classList.add('hidden');
-    showMsg('topupQrisMsg', '✅ Bukti isi saldo terkirim! Menunggu persetujuan Admin Toko Modern.', 'ok');
+    showMsg('topupQrisMsg', `✅ Tagihan QRIS Otomatis dibuat! Transfer PERSIS <b>${rupiah(exactAmount)}</b>.`, 'ok');
   } catch (e) {
-    showMsg('topupQrisMsg', '❌ ' + (e.message || e));
+    showMsg('topupQrisMsg', '❌ Gagal membuat tagihan: ' + (e.message || e), 'err');
+  } finally {
+    isMpTopupBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = '⚡ Buat Tagihan QRIS Otomatis (Kode Unik)'; }
+  }
+}
+
+function salinNominalAutoMp() {
+  if (!lastAutoTopupExactMp) return;
+  const val = String(lastAutoTopupExactMp);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(val).then(() => alert('Nominal disalin: ' + rupiah(lastAutoTopupExactMp)));
+  } else {
+    alert('Nominal transfer: ' + val);
   }
 }
 
