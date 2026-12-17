@@ -12,6 +12,7 @@
 <link id="appManifest" rel="manifest">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
   :root {
     --navy: #0f2557;
@@ -453,6 +454,16 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+// Silent Anonymous Auth agar Firestore Rules (request.auth != null) bisa aktif tanpa mengganggu login Master/Agen
+const authReadyPromise = (async () => {
+  try {
+    if (firebase.auth && !firebase.auth().currentUser) {
+      await firebase.auth().signInAnonymously();
+    }
+  } catch (e) {
+    console.warn('Silent Auth skipped:', e && e.message ? e.message : e);
+  }
+})();
 
 let currentMpUser = null;
 let currentBrandSlug = new URLSearchParams(location.search).get('brand') || '';
