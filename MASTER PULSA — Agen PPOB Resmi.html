@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title id="pageTitle">MASTER PULSA — Agen PPOB Resmi</title>
+<meta name="theme-color" content="#0f2557">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link id="appIcon" rel="icon" type="image/png">
+<link id="appleIcon" rel="apple-touch-icon">
+<link id="appManifest" rel="manifest">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --navy: #0f2557;
+    --royal: #1d4ed8;
+    --gold: #d97706;
+    --gold-light: #fef3c7;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --ok: #059669;
+    --err: #dc2626;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 36px;
+  }
+  .hidden { display: none !important; }
+  .topbar {
+    background: linear-gradient(135deg, #0b1b3f 0%, #16377a 60%, #1d4ed8 100%);
+    color: #fff;
+    padding: 14px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    box-shadow: 0 3px 12px rgba(15, 37, 87, 0.28);
+  }
+  .topbar-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: 0.3px; }
+  .brand-sub { font-size: 11px; color: #dbeafe; margin-top: 2px; }
+  .container { max-width: 720px; margin: 14px auto; padding: 0 12px; }
+  .card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 15px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  }
+  h1, h2, h3 { margin: 0 0 8px; }
+  h2 { font-size: 16px; color: var(--navy); }
+  h3 { font-size: 14px; color: var(--navy); }
+  label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin: 9px 0 4px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  button {
+    border: none;
+    border-radius: 9px;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    background: var(--royal);
+    color: #fff;
+    transition: opacity 0.15s;
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.success { background: var(--ok); }
+  button.warn { background: var(--gold); }
+  button.danger { background: var(--err); }
+  button.ghost { background: #e2e8f0; color: #0f172a; }
+  button.small { padding: 7px 10px; font-size: 12px; }
+  button.tiny { padding: 5px 8px; font-size: 11px; }
+  .flex { display: flex; gap: 8px; align-items: center; }
+  .flex-wrap { flex-wrap: wrap; }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 4px 2px 10px;
+    margin-bottom: 6px;
+  }
+  .tabs button {
+    white-space: nowrap;
+    background: #fff;
+    color: var(--navy);
+    border: 1px solid #cbd5e1;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+  .tabs button.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kpi-card {
+    background: linear-gradient(135deg, #0f2557 0%, #1e3a8a 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 13px;
+    box-shadow: 0 3px 10px rgba(15, 37, 87, 0.22);
+  }
+  .kpi-card.gold { background: linear-gradient(135deg, #92400e 0%, #d97706 100%); }
+  .kpi-label { font-size: 11px; opacity: 0.9; }
+  .kpi-val { font-size: 18px; font-weight: 800; margin-top: 4px; }
+  .ppob-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .ppob-item {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+  }
+  .ppob-item.active { border-color: var(--royal); background: #eff6ff; box-shadow: 0 0 0 1px var(--royal); }
+  .ppob-item .nom { font-size: 13px; font-weight: 700; color: var(--navy); }
+  .ppob-item .hrg { font-size: 12px; font-weight: 700; color: var(--ok); margin-top: 3px; }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.pending { background: #fef3c7; color: #92400e; }
+  .badge.err { background: #fee2e2; color: #991b1b; }
+  .badge.info { background: #dbeafe; color: #1e40af; }
+  .msg { padding: 9px 11px; border-radius: 9px; font-size: 12px; margin-top: 9px; }
+  .msg.ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  .msg.err { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+  .msg.info { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+  .item-row {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+    background: #f8fafc;
+  }
+  .qris-box img { max-width: 220px; width: 100%; border-radius: 10px; border: 1px solid #cbd5e1; }
+  .role-toggle { display: flex; gap: 6px; margin-bottom: 10px; }
+  .role-toggle button { flex: 1; background: #e2e8f0; color: #334155; }
+  .role-toggle button.active { background: var(--navy); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-row">
+    <div>
+      <div class="brand-title" id="headerBrandName">⚡ MASTER PULSA</div>
+      <div class="brand-sub" id="headerBrandSub">Layanan PPOB Resmi • Pulsa, Data &amp; Token PLN</div>
+    </div>
+    <div class="flex">
+      <button id="btnInstallApp" class="warn small hidden" onclick="triggerInstallPwa()">📲 Install</button>
+      <button id="btnLogout" class="ghost small hidden" onclick="logoutMp()">Keluar</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ===================== HALAMAN LOGIN & DAFTAR MASTER ===================== -->
+  <div id="pageAuth">
+    <div class="card">
+      <div class="role-toggle">
+        <button id="tabAuthLogin" class="active" onclick="switchAuthTab('login')">🔐 Masuk Akun</button>
+        <button id="tabAuthReg" onclick="switchAuthTab('register')">📝 Daftar Master Pulsa</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="authLoginBox">
+        <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Masuk untuk <b>Master Pulsa</b> maupun <b>Agen Pulsa</b> menggunakan Nomor WhatsApp dan PIN 4 digit.</p>
+        <label>No. WhatsApp</label>
+        <input id="loginPhone" type="tel" placeholder="Contoh: 081234567890">
+        <label>PIN (4 Digit)</label>
+        <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN Anda">
+        <button class="success" style="width:100%;margin-top:12px;" onclick="prosesLoginMp()">🚀 Masuk Sekarang</button>
+        <div id="loginMsg"></div>
+      </div>
+
+      <!-- DAFTAR MASTER PULSA -->
+      <div id="authRegBox" class="hidden">
+        <div class="msg info" style="margin-top:0;margin-bottom:10px;">
+          <b>Ketentuan Master Pulsa:</b><br>
+          • Khusus transaksi PPOB (Pulsa, Paket Data &amp; Token PLN).<br>
+          • Fee sistem <b>Rp 100</b> per transaksi sukses.<br>
+          • Bebas mendaftarkan <b>Agen Pulsa</b> 1 chain melebar tanpa batas dengan markup maks. <b>Rp 200</b> per agen.<br>
+          • Foto wajah &amp; kartu identitas disimpan privat hanya untuk verifikasi internal Admin.
+        </div>
+        <label>Nama Pemilik Lengkap <span style="color:var(--err);">*</span></label>
+        <input id="regName" placeholder="Sesuai KTP">
+        <label>Nama Usaha / Konter (Jadi Nama Aplikasi) <span style="color:var(--err);">*</span></label>
+        <input id="regBrandName" placeholder="Contoh: Berkah Cell">
+        <label>Alamat Lengkap Usaha <span style="color:var(--err);">*</span></label>
+        <textarea id="regAddress" rows="2" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota/Kab"></textarea>
+        <label>No. WhatsApp Aktif <span style="color:var(--err);">*</span></label>
+        <input id="regPhone" type="tel" placeholder="Contoh: 081234567890">
+        <label>Buat PIN Login (4 Digit Angka) <span style="color:var(--err);">*</span></label>
+        <input id="regPin" type="password" inputmode="numeric" maxlength="6" placeholder="Contoh: 1234">
+        <label>Foto Wajah (Selfie) <span style="color:var(--err);">*</span></label>
+        <input id="regSelfie" type="file" accept="image/*" capture="user">
+        <label>Foto Kartu Identitas (KTP/SIM) <span style="color:var(--err);">*</span></label>
+        <input id="regKtp" type="file" accept="image/*">
+        <p style="font-size:11px;color:var(--muted);margin:4px 0 8px;">Anda boleh memberi watermark <i>"Untuk Verifikasi Master Pulsa"</i> pada foto identitas.</p>
+        <label style="display:flex;align-items:flex-start;gap:8px;font-weight:500;">
+          <input id="regAgree" type="checkbox" style="width:auto;margin-top:2px;">
+          <span>Saya menyetujui Syarat &amp; Ketentuan Master Pulsa dan mengizinkan data verifikasi diperiksa secara privat oleh Admin.</span>
+        </label>
+        <button class="success" style="width:100%;margin-top:12px;" onclick="submitMasterRegistration()">📤 Kirim Pendaftaran Master Pulsa</button>
+        <div id="regMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== DASHBOARD UTAMA ===================== -->
+  <div id="pageApp" class="hidden">
+
+    <!-- KPI CARDS -->
+    <div id="kpiGrid" class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">💳 Saldo Deposit</div>
+        <div class="kpi-val" id="kpiDeposit">Rp 0</div>
+      </div>
+      <div class="kpi-card gold" id="kpiLabaWrap">
+        <div class="kpi-label">📈 Laba Markup Agen</div>
+        <div class="kpi-val" id="kpiLaba">Rp 0</div>
+        <button class="small" style="margin-top:8px;width:100%;background:rgba(255,255,255,0.22);color:#fff;font-size:11px;" onclick="pindahLabaKeDeposit()">🔄 Pindah ke Deposit (Min Rp 10.000)</button>
+      </div>
+    </div>
+    <div id="labaMsg"></div>
+
+    <!-- MENU TABS -->
+    <div class="tabs" id="mainTabs">
+      <button class="active" data-tab="tabPpob" onclick="switchMpTab('tabPpob')">⚡ Transaksi PPOB</button>
+      <button data-tab="tabTopup" onclick="switchMpTab('tabTopup')">💳 Isi Saldo</button>
+      <button id="btnTabAgen" data-tab="tabAgen" onclick="switchMpTab('tabAgen')">👥 Agen Saya</button>
+      <button data-tab="tabRekap" onclick="switchMpTab('tabRekap')">📊 Rekap Transaksi</button>
+      <button data-tab="tabHutang" onclick="switchMpTab('tabHutang')">📒 Catatan Hutang</button>
+    </div>
+
+    <!-- TAB 1: TRANSAKSI PPOB -->
+    <div id="tabPpob">
+      <div class="card">
+        <div class="role-toggle">
+          <button id="btnTypePulsa" class="active" onclick="switchPpobType('pulsa')">📱 Pulsa</button>
+          <button id="btnTypeData" onclick="switchPpobType('data')">🌐 Paket Data</button>
+          <button id="btnTypePln" onclick="switchPpobType('pln')">⚡ Token PLN</button>
+        </div>
+        <label id="ppobTargetLabel">Nomor HP Tujuan</label>
+        <input id="ppobTargetInput" type="tel" placeholder="Contoh: 081234567890" oninput="renderPpobProducts()">
+        <div id="ppobProductsGrid" class="ppob-grid"></div>
+        <button id="btnSubmitPpob" class="success" style="width:100%;margin-top:12px;" onclick="submitMpPpob()">⚡ Beli Sekarang</button>
+        <div id="ppobMsg"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: ISI SALDO (TOP UP) -->
+    <div id="tabTopup" class="hidden">
+      <div id="topupMethodChoice" class="card hidden">
+        <h2>💳 Pilih Jalur Isi Saldo Agen</h2>
+        <div class="role-toggle" style="margin-bottom:0;">
+          <button id="btnTopupQris" class="active" onclick="switchAgenTopupMode('qris')">📲 QRIS Toko Modern</button>
+          <button id="btnTopupMaster" onclick="switchAgenTopupMode('master')">👤 Ke Master Pulsa</button>
+        </div>
+      </div>
+
+      <!-- QRIS TOKO MODERN -->
+      <div id="boxTopupQris" class="card">
+        <h2>📲 Isi Saldo via QRIS Toko Modern</h2>
+        <div id="mpQrisPreview" class="qris-box" style="text-align:center;margin:8px 0;"></div>
+        <p id="mpQrisNote" style="font-size:12px;color:var(--muted);text-align:center;"></p>
+        <label>Nominal Isi Saldo (Rp)</label>
+        <input id="topupQrisAmount" type="number" placeholder="Minimal 20000" oninput="previewTopupUnique()">
+        <div id="topupUniqueHint" class="msg info hidden"></div>
+        <label>Upload Bukti Transfer</label>
+        <input id="topupQrisProof" type="file" accept="image/*">
+        <button class="success" style="width:100%;margin-top:10px;" onclick="submitTopupQris()">📤 Kirim Bukti Isi Saldo</button>
+        <div id="topupQrisMsg"></div>
+      </div>
+
+      <!-- LANGSUNG KE MASTER PULSA (KHUSUS AGEN) -->
+      <div id="boxTopupMaster" class="card hidden">
+        <h2>👤 Isi Saldo Langsung ke Master Pulsa</h2>
+        <div id="masterBankInfo" class="msg info" style="margin-top:0;"></div>
+        <label>Nominal Isi Saldo (Rp)</label>
+        <input id="topupMasterAmount" type="number" placeholder="Contoh: 50000">
+        <label>Catatan / Bukti Singkat (opsional)</label>
+        <input id="topupMasterNote" placeholder="Contoh: Transfer BRI a/n Budi">
+        <div class="flex" style="margin-top:10px;">
+          <button class="success" style="flex:1;" onclick="submitTopupToMaster()">📤 Ajukan ke Master</button>
+          <button class="warn" style="flex:1;" onclick="hubungiMasterWa()">📱 Hubungi WA Master</button>
+        </div>
+        <div id="topupMasterMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>🕒 Riwayat Isi Saldo Saya</h3>
+        <div id="myTopupHistory"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: AGEN SAYA (KHUSUS MASTER) -->
+    <div id="tabAgen" class="hidden">
+      <div class="card">
+        <h2>🏦 Rekening / E-Wallet Master (Untuk Agen)</h2>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Opsional — ditampilkan ke Agen jika ingin isi saldo langsung ke Anda.</p>
+        <label>Nama Bank / E-Wallet</label>
+        <input id="mBankName" placeholder="Contoh: BRI / BCA / DANA / SeaBank">
+        <label>Nomor Rekening / No. E-Wallet</label>
+        <input id="mBankNumber" placeholder="Contoh: 1234567890">
+        <label>Atas Nama</label>
+        <input id="mBankHolder" placeholder="Nama pemilik rekening">
+        <button class="small" style="margin-top:10px;" onclick="simpanRekeningMaster()">💾 Simpan Rekening</button>
+        <div id="mBankMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>➕ Daftarkan Agen Pulsa Baru (1 Chain Tanpa Batas)</h2>
+        <label>Nama Pemilik Agen</label>
+        <input id="newAgenName" placeholder="Contoh: Andi">
+        <label>Nama Konter / Aplikasi Agen</label>
+        <input id="newAgenBrand" placeholder="Contoh: Andi Cell">
+        <label>No. WhatsApp Agen</label>
+        <input id="newAgenPhone" type="tel" placeholder="081234567890">
+        <label>PIN Login Agen (4 Digit)</label>
+        <input id="newAgenPin" type="text" inputmode="numeric" maxlength="6" value="1234">
+        <label>Markup Laba untuk Agen Ini (Rp 0 – Rp 200)</label>
+        <input id="newAgenMarkup" type="number" min="0" max="200" value="100">
+        <button class="success" style="width:100%;margin-top:10px;" onclick="daftarkanAgenBaru()">✅ Daftarkan &amp; Buat Link Agen</button>
+        <div id="newAgenMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>💸 Transfer Saldo Deposit ke Agen</h2>
+        <label>Pilih Agen</label>
+        <select id="trfAgenSelect"></select>
+        <label>Nominal Transfer (Rp)</label>
+        <input id="trfAgenAmount" type="number" placeholder="Contoh: 50000">
+        <button class="success" style="width:100%;margin-top:10px;" onclick="transferDepositKeAgen()">💸 Transfer dari Saldo Deposit</button>
+        <div id="trfAgenMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>📥 Permintaan Isi Saldo dari Agen</h2>
+        <div id="masterAgenTopupList"></div>
+      </div>
+
+      <div class="card">
+        <h2>👥 Daftar Agen Saya</h2>
+        <div id="myAgenList"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: REKAP TRANSAKSI -->
+    <div id="tabRekap" class="hidden">
+      <div class="card">
+        <div id="rekapScopeWrap" class="role-toggle">
+          <button id="btnRekapSelf" class="active" onclick="switchRekapScope('self')">👤 Transaksi Pribadi</button>
+          <button id="btnRekapAgen" onclick="switchRekapScope('agen')">👥 Transaksi Agen</button>
+        </div>
+        <div id="rekapSummaryBox" class="msg info" style="margin-top:0;"></div>
+        <div id="rekapListBox" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 5: CATATAN HUTANG (KASBON) -->
+    <div id="tabHutang" class="hidden">
+      <div class="card">
+        <h2>📒 Tambah Catatan Hutang (Kasbon)</h2>
+        <label>Nama Pembeli</label>
+        <input id="debtName" placeholder="Contoh: Pak Joko">
+        <label>No. WhatsApp Pembeli (opsional)</label>
+        <input id="debtPhone" type="tel" placeholder="081234567890">
+        <label>Produk / Keterangan</label>
+        <input id="debtDesc" placeholder="Contoh: Pulsa Telkomsel 20rb">
+        <label>Nominal Hutang (Rp)</label>
+        <input id="debtAmount" type="number" placeholder="Contoh: 22000">
+        <button class="success" style="width:100%;margin-top:10px;" onclick="tambahCatatanHutang()">💾 Simpan Catatan Hutang</button>
+        <div id="debtMsg"></div>
+      </div>
+      <div class="card">
+        <div class="flex" style="justify-content:space-between;">
+          <h3>📋 Daftar Hutang Belum Lunas &amp; Lunas</h3>
+          <span id="debtTotalBadge" class="badge pending">Rp 0</span>
+        </div>
+        <div id="debtListBox" style="margin-top:8px;"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const WORKER_URL = 'https://tokomodern-ppob-webhook.kh7414589.workers.dev';
+const SYSTEM_FEE = 100;
+const MAX_MARKUP = 200;
+const MIN_PINDAH_LABA = 10000;
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCAfA9OfKh4ekfLYcSvB1jisX4HQI4QUWI",
+  authDomain: "qmc-baru.firebaseapp.com",
+  databaseURL: "https://qmc-baru-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "qmc-baru",
+  storageBucket: "qmc-baru.firebasestorage.app",
+  messagingSenderId: "1016810989394",
+  appId: "1:1016810989394:web:7ed897d2cb390bb6c4bc8b",
+  measurementId: "G-NXJSCLQT0H"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let currentMpUser = null;
+let currentBrandSlug = new URLSearchParams(location.search).get('brand') || '';
+let activeBrandInfo = null;
+let ppobProducts = [];
+let selectedPpobType = 'pulsa';
+let selectedProdId = '';
+let todayOrdersCache = [];
+let myAgentsList = [];
+let myOrdersList = [];
+let agenOrdersList = [];
+let myDebtsList = [];
+let rekapScope = 'self';
+let agenTopupMode = 'qris';
+let qrisConfig = { imageUrl: '', note: '' };
+let deferredPrompt = null;
+let unsubs = [];
+
+function rupiah(n) { return 'Rp ' + Math.round(Number(n || 0)).toLocaleString('id-ID'); }
+function normPhone08(raw) {
+  let d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('62')) d = '0' + d.slice(2);
+  else if (!d.startsWith('0') && d.startsWith('8')) d = '0' + d;
+  return d;
+}
+function normWa62(raw) {
+  const d = String(raw || '').replace(/[^0-9]/g, '');
+  if (!d) return '';
+  if (d.startsWith('0')) return '62' + d.slice(1);
+  if (d.startsWith('62')) return d;
+  return '62' + d;
+}
+function slugify(text) {
+  return String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || ('mp-' + Date.now().toString(36));
+}
+function getStartOfTodayWibMs() {
+  const wibOffset = 7 * 60 * 60 * 1000;
+  const nowWib = new Date(Date.now() + wibOffset);
+  return Date.UTC(nowWib.getUTCFullYear(), nowWib.getUTCMonth(), nowWib.getUTCDate(), 0, 0, 0, 0) - wibOffset;
+}
+function showMsg(id, html, type = 'err') {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = html ? `<div class="msg ${type}">${html}</div>` : '';
+}
+function fileToCompressedDataUrl(file, maxW = 640, quality = 0.65) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve('');
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function applyDynamicBrand(brandTitle, subText) {
+  const cleanTitle = (brandTitle || 'MASTER PULSA').trim();
+  document.getElementById('pageTitle').textContent = cleanTitle;
+  document.getElementById('headerBrandName').textContent = '⚡ ' + cleanTitle;
+  if (subText) document.getElementById('headerBrandSub').textContent = subText;
+
+  // Generate dynamic PWA icon & manifest
+  const canvas = document.createElement('canvas');
+  canvas.width = 192; canvas.height = 192;
+  const ctx = canvas.getContext('2d');
+  const grd = ctx.createLinearGradient(0, 0, 192, 192);
+  grd.addColorStop(0, '#0f2557'); grd.addColorStop(1, '#1d4ed8');
+  ctx.fillStyle = grd; ctx.fillRect(0, 0, 192, 192);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 84px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cleanTitle.slice(0, 2).toUpperCase(), 96, 100);
+  const iconData = canvas.toDataURL('image/png');
+  document.getElementById('appIcon').href = iconData;
+  document.getElementById('appleIcon').href = iconData;
+
+  const manifest = {
+    name: cleanTitle,
+    short_name: cleanTitle.slice(0, 12),
+    start_url: location.href,
+    display: 'standalone',
+    background_color: '#0f2557',
+    theme_color: '#0f2557',
+    icons: [{ src: iconData, sizes: '192x192', type: 'image/png' }]
+  };
+  const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+  document.getElementById('appManifest').href = URL.createObjectURL(mBlob);
+}
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('btnInstallApp').classList.remove('hidden');
+});
+function triggerInstallPwa() {
+  if (!deferredPrompt) return alert('Buka menu browser Chrome (⋮) → "Tambahkan ke layar utama" / "Install aplikasi".');
+  deferredPrompt.prompt();
+  deferredPrompt = null;
+  document.getElementById('btnInstallApp').classList.add('hidden');
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('tabAuthLogin').classList.toggle('active', tab === 'login');
+  document.getElementById('tabAuthReg').classList.toggle('active', tab === 'register');
+  document.getElementById('authLoginBox').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('authRegBox').classList.toggle('hidden', tab !== 'register');
+}
+
+function switchMpTab(tabId) {
+  ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== tabId);
+  });
+  document.querySelectorAll('#mainTabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tabId);
+  });
+}
+
+function switchPpobType(type) {
+  selectedPpobType = type;
+  selectedProdId = '';
+  document.getElementById('btnTypePulsa').classList.toggle('active', type === 'pulsa');
+  document.getElementById('btnTypeData').classList.toggle('active', type === 'data');
+  document.getElementById('btnTypePln').classList.toggle('active', type === 'pln');
+  document.getElementById('ppobTargetLabel').textContent = type === 'pln' ? 'Nomor Meter PLN' : 'Nomor HP Tujuan';
+  document.getElementById('ppobTargetInput').placeholder = type === 'pln' ? 'Contoh: 12345678901' : 'Contoh: 081234567890';
+  renderPpobProducts();
+}
+
+function computeUserPrice(prod) {
+  const modal = Number(prod?.modalPrice || 0);
+  const markup = currentMpUser && currentMpUser.role === 'agen' ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
+  return modal + SYSTEM_FEE + markup;
+}
+
+function findTodayDup(type, rawTarget, prod) {
+  if (type !== 'pulsa' && type !== 'data') return null;
+  const normTarget = normPhone08(rawTarget);
+  if (!normTarget || normTarget.length < 8 || !prod) return null;
+  const startMs = getStartOfTodayWibMs();
+  return todayOrdersCache.find(o => {
+    if ((o.createdAt || 0) < startMs) return false;
+    if ((o.status || 'Pending') === 'Gagal') return false;
+    if ((o.type || 'pulsa') !== type) return false;
+    if (normPhone08(o.targetNumber) !== normTarget) return false;
+    return o.productId === prod.id;
+  }) || null;
+}
+
+function renderPpobProducts() {
+  const grid = document.getElementById('ppobProductsGrid');
+  const btn = document.getElementById('btnSubmitPpob');
+  const list = ppobProducts.filter(p => {
+    const t = p.type === 'pln' ? 'pln' : (p.type === 'data' ? 'data' : 'pulsa');
+    return t === selectedPpobType && p.active !== false;
+  });
+  if (list.length === 0) {
+    grid.innerHTML = '<p style="grid-column:1/-1;color:var(--muted);font-size:12px;">Belum ada produk tersedia.</p>';
+    btn.disabled = true;
+    return;
+  }
+  if (!list.some(x => x.id === selectedProdId)) selectedProdId = list[0].id;
+  grid.innerHTML = list.map(p => {
+    const hrg = computeUserPrice(p);
+    return `<div class="ppob-item ${p.id === selectedProdId ? 'active' : ''}" onclick="selectedProdId='${p.id}';renderPpobProducts();">
+      <div class="nom">${p.name}</div>
+      <div class="hrg">${rupiah(hrg)}</div>
+    </div>`;
+  }).join('');
+
+  const sel = list.find(x => x.id === selectedProdId);
+  const price = computeUserPrice(sel);
+  const target = (document.getElementById('ppobTargetInput').value || '').trim();
+  const dup = findTodayDup(selectedPpobType, target, sel);
+  if (dup) {
+    btn.disabled = true;
+    btn.textContent = '🚫 Ditolak: Sudah Ada Transaksi Sama Hari Ini';
+    showMsg('ppobMsg', `Nomor <b>${normPhone08(target)}</b> dengan paket <b>${sel.name}</b> sudah ditransaksikan hari ini (Status: <b>${dup.status || 'Pending'}</b>).`, 'err');
+  } else if ((currentMpUser?.depositSaldo || 0) < price) {
+    btn.disabled = true;
+    btn.textContent = `⚠️ Saldo Deposit Kurang (${rupiah(price)})`;
+    showMsg('ppobMsg', '');
+  } else {
+    btn.disabled = false;
+    btn.textContent = `⚡ Beli Sekarang (${rupiah(price)})`;
+    showMsg('ppobMsg', '');
+  }
+}
+
+async function submitMasterRegistration() {
+  const name = (document.getElementById('regName').value || '').trim();
+  const brandName = (document.getElementById('regBrandName').value || '').trim();
+  const address = (document.getElementById('regAddress').value || '').trim();
+  const phone = normPhone08(document.getElementById('regPhone').value || '');
+  const pin = (document.getElementById('regPin').value || '').trim();
+  const selfieFile = document.getElementById('regSelfie').files[0];
+  const ktpFile = document.getElementById('regKtp').files[0];
+  const agree = document.getElementById('regAgree').checked;
+
+  if (!name || !brandName || !address || !phone || !pin) return showMsg('regMsg', 'Lengkapi semua kolom bertanda * terlebih dahulu.');
+  if (phone.length < 10) return showMsg('regMsg', 'Nomor WhatsApp tidak valid.');
+  if (!selfieFile || !ktpFile) return showMsg('regMsg', 'Foto wajah (selfie) dan foto kartu identitas (KTP/SIM) wajib diunggah.');
+  if (!agree) return showMsg('regMsg', 'Centang persetujuan Syarat & Ketentuan terlebih dahulu.');
+
+  showMsg('regMsg', '⏳ Mengirim pendaftaran...', 'info');
+  try {
+    const exist = await db.collection('mpUsers').where('phone', '==', phone).get();
+    if (!exist.empty) return showMsg('regMsg', 'Nomor WhatsApp ini sudah terdaftar di Master Pulsa.');
+    const [selfieData, ktpData] = await Promise.all([
+      fileToCompressedDataUrl(selfieFile, 600, 0.65),
+      fileToCompressedDataUrl(ktpFile, 700, 0.65)
+    ]);
+    const brandSlug = slugify(brandName) + '-' + Math.random().toString(36).slice(2, 5);
+    await db.collection('mpUsers').add({
+      role: 'master',
+      status: 'pending',
+      name,
+      brandName,
+      brandSlug,
+      address,
+      phone,
+      pin,
+      selfieData,
+      ktpData,
+      depositSaldo: 0,
+      labaMarkup: 0,
+      markup: 0,
+      masterId: '',
+      bankName: '',
+      bankNumber: '',
+      bankHolder: '',
+      createdAt: Date.now()
+    });
+    showMsg('regMsg', '✅ Pendaftaran <b>' + brandName + '</b> berhasil dikirim! Menunggu verifikasi Admin Toko Modern. Setelah disetujui, Admin akan mengirimkan link instalasi aplikasi Anda.', 'ok');
+    document.getElementById('regName').value = '';
+    document.getElementById('regBrandName').value = '';
+    document.getElementById('regAddress').value = '';
+    document.getElementById('regPhone').value = '';
+    document.getElementById('regPin').value = '';
+  } catch (e) {
+    showMsg('regMsg', '❌ Gagal mendaftar: ' + (e.message || e));
+  }
+}
+
+async function prosesLoginMp() {
+  const phone = normPhone08(document.getElementById('loginPhone').value || '');
+  const pin = (document.getElementById('loginPin').value || '').trim();
+  if (!phone || !pin) return showMsg('loginMsg', 'Isi Nomor WhatsApp dan PIN Anda.');
+  showMsg('loginMsg', '⏳ Memeriksa akun...', 'info');
+  try {
+    const snap = await db.collection('mpUsers').where('phone', '==', phone).get();
+    if (snap.empty) return showMsg('loginMsg', 'Nomor WhatsApp belum terdaftar.');
+    const doc = snap.docs[0];
+    const data = doc.data() || {};
+    if (String(data.pin || '') !== pin) return showMsg('loginMsg', 'PIN salah.');
+    if (data.status === 'pending') return showMsg('loginMsg', '⏳ Pendaftaran Anda masih menunggu persetujuan Admin Toko Modern.', 'info');
+    if (data.status === 'rejected' || data.status === 'blocked') return showMsg('loginMsg', 'Akun Anda ditolak atau diblokir oleh Admin.');
+
+    currentMpUser = { id: doc.id, ...data };
+    localStorage.setItem('mpSession', JSON.stringify({ id: doc.id, phone }));
+    enterApp();
+  } catch (e) {
+    showMsg('loginMsg', '❌ Gagal masuk: ' + (e.message || e));
+  }
+}
+
+function logoutMp() {
+  unsubs.forEach(fn => { try { fn(); } catch (_) {} });
+  unsubs = [];
+  currentMpUser = null;
+  localStorage.removeItem('mpSession');
+  document.getElementById('pageApp').classList.add('hidden');
+  document.getElementById('btnLogout').classList.add('hidden');
+  document.getElementById('pageAuth').classList.remove('hidden');
+}
+
+function enterApp() {
+  document.getElementById('pageAuth').classList.add('hidden');
+  document.getElementById('pageApp').classList.remove('hidden');
+  document.getElementById('btnLogout').classList.remove('hidden');
+
+  const isMaster = currentMpUser.role === 'master';
+  applyDynamicBrand(currentMpUser.brandName || currentMpUser.name, isMaster ? 'MASTER PULSA • ' + currentMpUser.name : 'AGEN PULSA • ' + currentMpUser.name);
+
+  document.getElementById('kpiLabaWrap').classList.toggle('hidden', !isMaster);
+  document.getElementById('kpiGrid').style.gridTemplateColumns = isMaster ? '1fr 1fr' : '1fr';
+  document.getElementById('btnTabAgen').classList.toggle('hidden', !isMaster);
+  document.getElementById('rekapScopeWrap').classList.toggle('hidden', !isMaster);
+  document.getElementById('topupMethodChoice').classList.toggle('hidden', isMaster);
+  if (isMaster) {
+    document.getElementById('boxTopupQris').classList.remove('hidden');
+    document.getElementById('boxTopupMaster').classList.add('hidden');
+  } else {
+    switchAgenTopupMode(agenTopupMode);
+  }
+  startListeners();
+}
+
+function startListeners() {
+  unsubs.forEach(fn => { try { fn(); } catch (_) {} });
+  unsubs = [];
+
+  // 1. Live user doc
+  unsubs.push(db.collection('mpUsers').doc(currentMpUser.id).onSnapshot(doc => {
+    if (!doc.exists) return;
+    currentMpUser = { id: doc.id, ...doc.data() };
+    document.getElementById('kpiDeposit').textContent = rupiah(currentMpUser.depositSaldo || 0);
+    document.getElementById('kpiLaba').textContent = rupiah(currentMpUser.labaMarkup || 0);
+    if (currentMpUser.role === 'master') {
+      const bn = document.getElementById('mBankName'); if (bn && document.activeElement !== bn) bn.value = currentMpUser.bankName || '';
+      const bnum = document.getElementById('mBankNumber'); if (bnum && document.activeElement !== bnum) bnum.value = currentMpUser.bankNumber || '';
+      const bh = document.getElementById('mBankHolder'); if (bh && document.activeElement !== bh) bh.value = currentMpUser.bankHolder || '';
+    }
+    renderPpobProducts();
+  }));
+
+  // 2. Live ppobProducts synced automatically from Toko Modern
+  unsubs.push(db.collection('ppobProducts').onSnapshot(snap => {
+    ppobProducts = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.modalPrice || 0) - (b.modalPrice || 0));
+    renderPpobProducts();
+  }));
+
+  // 3. Global today orders cache for NJ Pulsa anti-duplicate rule
+  const startMs = getStartOfTodayWibMs();
+  let cachePpob = [], cacheMp = [];
+  unsubs.push(db.collection('ppobOrders').where('createdAt', '>=', startMs).onSnapshot(snap => {
+    cachePpob = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    todayOrdersCache = [...cachePpob, ...cacheMp];
+    renderPpobProducts();
+  }));
+  unsubs.push(db.collection('mpOrders').where('createdAt', '>=', startMs).onSnapshot(snap => {
+    cacheMp = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    todayOrdersCache = [...cachePpob, ...cacheMp];
+    renderPpobProducts();
+  }));
+
+  // 4. QRIS Admin Toko Modern (sinkron dengan settings/qris di Toko Modern)
+  unsubs.push(db.collection('settings').doc('qris').onSnapshot(doc => {
+    qrisConfig = doc.exists ? (doc.data() || {}) : {};
+    const imgSrc = qrisConfig.image || qrisConfig.imageUrl || '';
+    const prev = document.getElementById('mpQrisPreview');
+    const note = document.getElementById('mpQrisNote');
+    prev.innerHTML = imgSrc ? `<img src="${imgSrc}" alt="QRIS Toko Modern">` : '<p style="color:var(--muted);font-size:12px;">QRIS belum diunggah Admin.</p>';
+    note.textContent = qrisConfig.note || 'TOKO MODERN QRIS';
+  }));
+
+  // 5. My topup history
+  unsubs.push(db.collection('mpTopups').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const el = document.getElementById('myTopupHistory');
+    el.innerHTML = list.length === 0 ? '<p style="color:var(--muted);font-size:12px;">Belum ada riwayat isi saldo.</p>' : list.map(t => {
+      const cls = t.status === 'approved' ? 'ok' : (t.status === 'rejected' ? 'err' : 'pending');
+      const lbl = t.status === 'approved' ? 'Disetujui' : (t.status === 'rejected' ? 'Ditolak' : 'Menunggu');
+      return `<div class="item-row">
+        <div class="flex" style="justify-content:space-between;">
+          <b>${rupiah(t.exactAmount || t.amount)}</b>
+          <span class="badge ${cls}">${lbl}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px;">${t.method === 'master' ? 'Ke Master Pulsa' : 'QRIS Toko Modern'} • ${new Date(t.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+      </div>`;
+    }).join('');
+  }));
+
+  // 6. My orders
+  unsubs.push(db.collection('mpOrders').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
+    myOrdersList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    renderRekap();
+  }));
+
+  // 7. My debts (kasbon)
+  unsubs.push(db.collection('mpDebts').where('ownerId', '==', currentMpUser.id).onSnapshot(snap => {
+    myDebtsList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    renderDebts();
+  }));
+
+  // 8. Master-only listeners
+  if (currentMpUser.role === 'master') {
+    unsubs.push(db.collection('mpUsers').where('masterId', '==', currentMpUser.id).onSnapshot(snap => {
+      myAgentsList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderMyAgents();
+    }));
+    unsubs.push(db.collection('mpOrders').where('masterId', '==', currentMpUser.id).onSnapshot(snap => {
+      agenOrdersList = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.userRole === 'agen').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderRekap();
+    }));
+    unsubs.push(db.collection('mpTopups').where('targetMasterId', '==', currentMpUser.id).onSnapshot(snap => {
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderMasterAgenTopups(list);
+    }));
+  } else if (currentMpUser.masterId) {
+    // Load Master bank info for Agen
+    unsubs.push(db.collection('mpUsers').doc(currentMpUser.masterId).onSnapshot(doc => {
+      activeBrandInfo = doc.exists ? doc.data() : null;
+      const box = document.getElementById('masterBankInfo');
+      if (activeBrandInfo && activeBrandInfo.bankNumber) {
+        box.innerHTML = `<b>Rekening Master (${activeBrandInfo.brandName || activeBrandInfo.name}):</b><br>${activeBrandInfo.bankName || 'Bank'} • <b>${activeBrandInfo.bankNumber}</b><br>a/n ${activeBrandInfo.bankHolder || activeBrandInfo.name}`;
+      } else {
+        box.innerHTML = `Hubungi Master Pulsa Anda (<b>${activeBrandInfo?.name || 'Master'}</b>) via WhatsApp untuk info rekening transfer.`;
+      }
+    }));
+  }
+}
+
+function buildWaCode(type, prod, target) {
+  if (prod && prod.kodeProduk && String(prod.kodeProduk).trim()) {
+    return `${String(prod.kodeProduk).trim()}.${target}.9977`;
+  }
+  const rib = prod?.nominal ? Math.round(prod.nominal / 1000) : Math.round((prod?.sellPrice || prod?.modalPrice || 0) / 1000);
+  return type === 'pln' ? `Pln${rib}.${target}.9977` : (type === 'data' ? `Data${rib}.${target}.9977` : `Sk${rib}.${target}.9977`);
+}
+
+async function submitMpPpob() {
+  const target = (document.getElementById('ppobTargetInput').value || '').trim();
+  if (!target) return showMsg('ppobMsg', 'Masukkan nomor tujuan terlebih dahulu.');
+  const prod = ppobProducts.find(x => x.id === selectedProdId);
+  if (!prod) return showMsg('ppobMsg', 'Pilih produk terlebih dahulu.');
+  const price = computeUserPrice(prod);
+  if ((currentMpUser.depositSaldo || 0) < price) return showMsg('ppobMsg', `Saldo deposit tidak cukup (butuh ${rupiah(price)}).`);
+  const dup = findTodayDup(selectedPpobType, target, prod);
+  if (dup) return showMsg('ppobMsg', 'Ditolak (Aturan NJ Pulsa): Nomor & nominal sama sudah ada transaksi hari ini.');
+
+  const btn = document.getElementById('btnSubmitPpob');
+  btn.disabled = true;
+  btn.textContent = '⏳ Mengirim pesanan...';
+  showMsg('ppobMsg', '⏳ Sedang memproses transaksi...', 'info');
+  try {
+    const masterMarkup = currentMpUser.role === 'agen' ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
+    const ref = await db.collection('mpOrders').add({
+      type: selectedPpobType,
+      productId: prod.id,
+      productName: prod.name,
+      targetNumber: target,
+      waCode: buildWaCode(selectedPpobType, prod, target),
+      userId: currentMpUser.id,
+      userName: currentMpUser.name,
+      userBrand: currentMpUser.brandName || currentMpUser.name,
+      userRole: currentMpUser.role,
+      masterId: currentMpUser.role === 'master' ? currentMpUser.id : (currentMpUser.masterId || ''),
+      modalPrice: Number(prod.modalPrice || 0),
+      systemFee: SYSTEM_FEE,
+      masterMarkup,
+      totalCharge: price,
+      status: 'Pending',
+      replyMessage: '',
+      createdAt: Date.now()
+    });
+    const res = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'mp-submit', orderId: ref.id })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      showMsg('ppobMsg', '❌ ' + (data.error || 'Gagal mengirim pesanan.'), 'err');
+    } else {
+      document.getElementById('ppobTargetInput').value = '';
+      showMsg('ppobMsg', `✅ Transaksi <b>${prod.name}</b> ke <b>${target}</b> sedang diproses. Cek statusnya di tab Rekap Transaksi.`, 'ok');
+    }
+  } catch (e) {
+    showMsg('ppobMsg', '❌ ' + (e.message || e), 'err');
+  } finally {
+    renderPpobProducts();
+  }
+}
+
+function previewTopupUnique() {
+  const amt = Math.round(Number(document.getElementById('topupQrisAmount').value || 0));
+  const hint = document.getElementById('topupUniqueHint');
+  if (!amt || amt < 10000) { hint.classList.add('hidden'); return; }
+  const code = Math.floor(100 + Math.random() * 899);
+  hint.dataset.exact = String(amt + code);
+  hint.classList.remove('hidden');
+  hint.innerHTML = `Transfer tepat sesuai kode unik: <b>${rupiah(amt + code)}</b> agar mudah diverifikasi Admin.`;
+}
+
+function switchAgenTopupMode(mode) {
+  agenTopupMode = mode;
+  document.getElementById('btnTopupQris').classList.toggle('active', mode === 'qris');
+  document.getElementById('btnTopupMaster').classList.toggle('active', mode === 'master');
+  document.getElementById('boxTopupQris').classList.toggle('hidden', mode !== 'qris');
+  document.getElementById('boxTopupMaster').classList.toggle('hidden', mode !== 'master');
+}
+
+async function submitTopupQris() {
+  const amt = Math.round(Number(document.getElementById('topupQrisAmount').value || 0));
+  const file = document.getElementById('topupQrisProof').files[0];
+  if (!amt || amt < 10000) return showMsg('topupQrisMsg', 'Minimal isi saldo Rp 10.000.');
+  if (!file) return showMsg('topupQrisMsg', 'Upload foto bukti transfer terlebih dahulu.');
+  const hint = document.getElementById('topupUniqueHint');
+  const exactAmount = Number(hint.dataset.exact || amt);
+  showMsg('topupQrisMsg', '⏳ Mengirim bukti transfer...', 'info');
+  try {
+    const proofData = await fileToCompressedDataUrl(file, 700, 0.65);
+    await db.collection('mpTopups').add({
+      method: 'qris',
+      userId: currentMpUser.id,
+      userName: currentMpUser.name,
+      userBrand: currentMpUser.brandName || currentMpUser.name,
+      userRole: currentMpUser.role,
+      targetMasterId: '',
+      amount: amt,
+      exactAmount,
+      proofData,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+    document.getElementById('topupQrisAmount').value = '';
+    document.getElementById('topupQrisProof').value = '';
+    hint.classList.add('hidden');
+    showMsg('topupQrisMsg', '✅ Bukti isi saldo terkirim! Menunggu persetujuan Admin Toko Modern.', 'ok');
+  } catch (e) {
+    showMsg('topupQrisMsg', '❌ ' + (e.message || e));
+  }
+}
+
+async function submitTopupToMaster() {
+  const amt = Math.round(Number(document.getElementById('topupMasterAmount').value || 0));
+  const note = (document.getElementById('topupMasterNote').value || '').trim();
+  if (!amt || amt < 10000) return showMsg('topupMasterMsg', 'Minimal isi saldo Rp 10.000.');
+  if (!currentMpUser.masterId) return showMsg('topupMasterMsg', 'Akun Master tidak ditemukan.');
+  await db.collection('mpTopups').add({
+    method: 'master',
+    userId: currentMpUser.id,
+    userName: currentMpUser.name,
+    userBrand: currentMpUser.brandName || currentMpUser.name,
+    userRole: 'agen',
+    targetMasterId: currentMpUser.masterId,
+    amount: amt,
+    exactAmount: amt,
+    note,
+    status: 'pending',
+    createdAt: Date.now()
+  });
+  document.getElementById('topupMasterAmount').value = '';
+  document.getElementById('topupMasterNote').value = '';
+  showMsg('topupMasterMsg', '✅ Permintaan terkirim ke Master Pulsa Anda.', 'ok');
+}
+
+function hubungiMasterWa() {
+  const wa = normWa62(activeBrandInfo?.phone || '');
+  if (!wa) return alert('Nomor WA Master belum tersedia.');
+  const text = `Halo Master ${activeBrandInfo.name || ''}, saya Agen ${currentMpUser.brandName || currentMpUser.name} (${currentMpUser.phone}) ingin isi saldo deposit.`;
+  window.open(`https://wa.me/${wa}?text=${encodeURIComponent(text)}`, '_blank');
+}
+
+async function pindahLabaKeDeposit() {
+  const laba = Math.floor(Number(currentMpUser.labaMarkup || 0));
+  if (laba < MIN_PINDAH_LABA) return showMsg('labaMsg', `Minimal pindah laba ke Saldo Deposit adalah ${rupiah(MIN_PINDAH_LABA)}. Saat ini laba Anda ${rupiah(laba)}.`, 'err');
+  if (!confirm(`Pindahkan seluruh laba markup ${rupiah(laba)} ke Saldo Deposit?`)) return;
+  try {
+    const ref = db.collection('mpUsers').doc(currentMpUser.id);
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const cur = Math.floor(Number(snap.data()?.labaMarkup || 0));
+      if (cur < MIN_PINDAH_LABA) throw new Error('Laba markup belum mencapai Rp 10.000');
+      tx.update(ref, {
+        labaMarkup: firebase.firestore.FieldValue.increment(-cur),
+        depositSaldo: firebase.firestore.FieldValue.increment(cur)
+      });
+    });
+    showMsg('labaMsg', `✅ Laba markup berhasil dipindahkan ke Saldo Deposit!`, 'ok');
+  } catch (e) {
+    showMsg('labaMsg', '❌ ' + (e.message || e), 'err');
+  }
+}
+
+async function simpanRekeningMaster() {
+  const bankName = (document.getElementById('mBankName').value || '').trim();
+  const bankNumber = (document.getElementById('mBankNumber').value || '').trim();
+  const bankHolder = (document.getElementById('mBankHolder').value || '').trim();
+  await db.collection('mpUsers').doc(currentMpUser.id).update({ bankName, bankNumber, bankHolder });
+  showMsg('mBankMsg', '✅ Info rekening Master disimpan.', 'ok');
+}
+
+async function daftarkanAgenBaru() {
+  const name = (document.getElementById('newAgenName').value || '').trim();
+  const brandName = (document.getElementById('newAgenBrand').value || '').trim();
+  const phone = normPhone08(document.getElementById('newAgenPhone').value || '');
+  const pin = (document.getElementById('newAgenPin').value || '').trim() || '1234';
+  const markup = Math.min(MAX_MARKUP, Math.max(0, Math.round(Number(document.getElementById('newAgenMarkup').value || 0))));
+  if (!name || !brandName || !phone) return showMsg('newAgenMsg', 'Nama, Nama Konter, dan No. WA Agen wajib diisi.');
+  try {
+    const exist = await db.collection('mpUsers').where('phone', '==', phone).get();
+    if (!exist.empty) return showMsg('newAgenMsg', 'Nomor WA Agen sudah terdaftar.');
+    const brandSlug = slugify(brandName) + '-' + Math.random().toString(36).slice(2, 5);
+    await db.collection('mpUsers').add({
+      role: 'agen',
+      status: 'approved',
+      name,
+      brandName,
+      brandSlug,
+      phone,
+      pin,
+      markup,
+      masterId: currentMpUser.id,
+      masterName: currentMpUser.brandName || currentMpUser.name,
+      depositSaldo: 0,
+      labaMarkup: 0,
+      createdAt: Date.now()
+    });
+    const link = `${location.origin}${location.pathname}?brand=${brandSlug}`;
+    const waText = `Halo Kak ${name}! Akun Agen Pulsa *${brandName}* sudah aktif.\nBuka link ini lalu Install jadi aplikasi:\n${link}\n\nLogin:\nNo WA: ${phone}\nPIN: ${pin}`;
+    showMsg('newAgenMsg', `✅ Agen <b>${brandName}</b> aktif!<br>Link: <input readonly value="${link}" style="margin:6px 0;" onclick="this.select()"><div class="flex"><button class="small" onclick="navigator.clipboard?.writeText('${link}');alert('Link disalin!')">📋 Salin Link</button><a href="https://wa.me/${normWa62(phone)}?text=${encodeURIComponent(waText)}" target="_blank"><button type="button" class="success small">📱 Kirim WA</button></a></div>`, 'ok');
+    document.getElementById('newAgenName').value = '';
+    document.getElementById('newAgenBrand').value = '';
+    document.getElementById('newAgenPhone').value = '';
+  } catch (e) {
+    showMsg('newAgenMsg', '❌ ' + (e.message || e));
+  }
+}
+
+function renderMyAgents() {
+  const sel = document.getElementById('trfAgenSelect');
+  sel.innerHTML = myAgentsList.length === 0 ? '<option value="">Belum ada agen</option>' : myAgentsList.map(a => `<option value="${a.id}">${a.brandName || a.name} (${a.phone}) — Deposit: ${rupiah(a.depositSaldo || 0)}</option>`).join('');
+
+  const el = document.getElementById('myAgenList');
+  if (myAgentsList.length === 0) { el.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada agen terdaftar.</p>'; return; }
+  el.innerHTML = myAgentsList.map(a => {
+    const link = `${location.origin}${location.pathname}?brand=${a.brandSlug || ''}`;
+    return `<div class="item-row">
+      <div class="flex" style="justify-content:space-between;">
+        <b>${a.brandName || a.name}</b>
+        <span class="badge info">Markup ${rupiah(a.markup || 0)}</span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin:3px 0;">${a.name} • ${a.phone} • Deposit: <b>${rupiah(a.depositSaldo || 0)}</b></div>
+      <div class="flex flex-wrap" style="margin-top:6px;">
+        <button class="tiny" onclick="navigator.clipboard?.writeText('${link}');alert('Link agen disalin!')">📋 Link</button>
+        <button class="warn tiny" onclick="ubahMarkupAgen('${a.id}', ${a.markup || 0})">✏️ Ubah Markup</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function ubahMarkupAgen(agenId, curMarkup) {
+  const val = prompt('Masukkan Markup baru untuk Agen ini (0 – 200):', String(curMarkup));
+  if (val === null) return;
+  const num = Math.min(MAX_MARKUP, Math.max(0, Math.round(Number(val))));
+  if (isNaN(num)) return alert('Masukkan angka valid.');
+  await db.collection('mpUsers').doc(agenId).update({ markup: num });
+}
+
+async function transferDepositKeAgen() {
+  const agenId = document.getElementById('trfAgenSelect').value;
+  const amt = Math.round(Number(document.getElementById('trfAgenAmount').value || 0));
+  if (!agenId) return showMsg('trfAgenMsg', 'Pilih agen terlebih dahulu.');
+  if (!amt || amt < 1000) return showMsg('trfAgenMsg', 'Minimal transfer Rp 1.000.');
+  if ((currentMpUser.depositSaldo || 0) < amt) return showMsg('trfAgenMsg', 'Saldo deposit Master tidak cukup.');
+  try {
+    const mRef = db.collection('mpUsers').doc(currentMpUser.id);
+    const aRef = db.collection('mpUsers').doc(agenId);
+    await db.runTransaction(async tx => {
+      const mSnap = await tx.get(mRef);
+      const curDep = Number(mSnap.data()?.depositSaldo || 0);
+      if (curDep < amt) throw new Error('Saldo deposit Master tidak cukup.');
+      tx.update(mRef, { depositSaldo: firebase.firestore.FieldValue.increment(-amt) });
+      tx.update(aRef, { depositSaldo: firebase.firestore.FieldValue.increment(amt) });
+    });
+    document.getElementById('trfAgenAmount').value = '';
+    showMsg('trfAgenMsg', `✅ Berhasil transfer ${rupiah(amt)} ke Agen!`, 'ok');
+  } catch (e) {
+    showMsg('trfAgenMsg', '❌ ' + (e.message || e));
+  }
+}
+
+function renderMasterAgenTopups(list) {
+  const el = document.getElementById('masterAgenTopupList');
+  const pend = list.filter(x => x.status === 'pending');
+  if (pend.length === 0) { el.innerHTML = '<p style="color:var(--muted);font-size:12px;">Tidak ada permintaan isi saldo dari agen.</p>'; return; }
+  el.innerHTML = pend.map(t => `<div class="item-row">
+    <b>${t.userBrand || t.userName}</b> — ${rupiah(t.amount)}<br>
+    <small style="color:var(--muted);">${t.note || '-'} • ${new Date(t.createdAt || Date.now()).toLocaleString('id-ID')}</small>
+    <div class="flex" style="margin-top:6px;">
+      <button class="success tiny" onclick="approveAgenTopupByMaster('${t.id}','${t.userId}',${t.amount})">✅ Setujui (Potong Deposit Master)</button>
+      <button class="danger tiny" onclick="db.collection('mpTopups').doc('${t.id}').update({status:'rejected'})">Tolak</button>
+    </div>
+  </div>`).join('');
+}
+
+async function approveAgenTopupByMaster(topupId, agenId, amount) {
+  if (!confirm(`Setujui isi saldo ${rupiah(amount)}? Saldo Deposit Master akan dipotong sebesar ${rupiah(amount)}.`)) return;
+  try {
+    const tRef = db.collection('mpTopups').doc(topupId);
+    const mRef = db.collection('mpUsers').doc(currentMpUser.id);
+    const aRef = db.collection('mpUsers').doc(agenId);
+    await db.runTransaction(async tx => {
+      const mSnap = await tx.get(mRef);
+      const tSnap = await tx.get(tRef);
+      if (tSnap.data()?.status !== 'pending') throw new Error('Permintaan sudah diproses.');
+      if (Number(mSnap.data()?.depositSaldo || 0) < amount) throw new Error('Saldo deposit Master tidak cukup.');
+      tx.update(mRef, { depositSaldo: firebase.firestore.FieldValue.increment(-amount) });
+      tx.update(aRef, { depositSaldo: firebase.firestore.FieldValue.increment(amount) });
+      tx.update(tRef, { status: 'approved', approvedAt: Date.now() });
+    });
+    alert('✅ Berhasil disetujui!');
+  } catch (e) {
+    alert('❌ ' + (e.message || e));
+  }
+}
+
+function switchRekapScope(scope) {
+  rekapScope = scope;
+  document.getElementById('btnRekapSelf').classList.toggle('active', scope === 'self');
+  document.getElementById('btnRekapAgen').classList.toggle('active', scope === 'agen');
+  renderRekap();
+}
+
+function renderRekap() {
+  const list = rekapScope === 'agen' && currentMpUser.role === 'master' ? agenOrdersList : myOrdersList;
+  const okList = list.filter(x => x.status === 'Berhasil');
+  const totalOmzet = okList.reduce((s, x) => s + Number(x.totalCharge || 0), 0);
+  const totalLaba = okList.reduce((s, x) => s + Number(x.masterMarkup || 0), 0);
+  document.getElementById('rekapSummaryBox').innerHTML = `Total Sukses: <b>${okList.length} trx</b> • Total Nominal: <b>${rupiah(totalOmzet)}</b>${rekapScope === 'agen' ? ` • Total Laba Markup: <b>${rupiah(totalLaba)}</b>` : ''}`;
+
+  const box = document.getElementById('rekapListBox');
+  if (list.length === 0) { box.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada transaksi.</p>'; return; }
+  box.innerHTML = list.slice(0, 80).map(o => {
+    const cls = o.status === 'Berhasil' ? 'ok' : (o.status === 'Gagal' ? 'err' : 'pending');
+    return `<div class="item-row">
+      <div class="flex" style="justify-content:space-between;">
+        <b>${o.productName || 'PPOB'}</b>
+        <span class="badge ${cls}">${o.status || 'Pending'}</span>
+      </div>
+      <div style="font-size:12px;margin-top:3px;">Tujuan: <b>${o.targetNumber}</b> • ${rupiah(o.totalCharge || 0)}${rekapScope === 'agen' ? ` • ${o.userBrand || o.userName} (+${rupiah(o.masterMarkup || 0)})` : ''}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">${o.replyMessage || new Date(o.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+    </div>`;
+  }).join('');
+}
+
+async function tambahCatatanHutang() {
+  const name = (document.getElementById('debtName').value || '').trim();
+  const phone = normPhone08(document.getElementById('debtPhone').value || '');
+  const desc = (document.getElementById('debtDesc').value || '').trim();
+  const amount = Math.round(Number(document.getElementById('debtAmount').value || 0));
+  if (!name || !amount) return showMsg('debtMsg', 'Nama pembeli dan nominal wajib diisi.');
+  await db.collection('mpDebts').add({
+    ownerId: currentMpUser.id,
+    name,
+    phone,
+    desc,
+    amount,
+    paid: false,
+    createdAt: Date.now()
+  });
+  document.getElementById('debtName').value = '';
+  document.getElementById('debtPhone').value = '';
+  document.getElementById('debtDesc').value = '';
+  document.getElementById('debtAmount').value = '';
+  showMsg('debtMsg', '✅ Catatan hutang disimpan.', 'ok');
+}
+
+function renderDebts() {
+  const unpaid = myDebtsList.filter(x => !x.paid);
+  const totalUnpaid = unpaid.reduce((s, x) => s + Number(x.amount || 0), 0);
+  document.getElementById('debtTotalBadge').textContent = 'Belum Lunas: ' + rupiah(totalUnpaid);
+  const box = document.getElementById('debtListBox');
+  if (myDebtsList.length === 0) { box.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada catatan hutang.</p>'; return; }
+  box.innerHTML = myDebtsList.map(d => {
+    const waReminder = d.phone ? `<a href="https://wa.me/${normWa62(d.phone)}?text=${encodeURIComponent(`Halo Kak ${d.name}, izin mengingatkan catatan pembelian ${d.desc || 'pulsa'} sebesar ${rupiah(d.amount)} di ${currentMpUser.brandName || currentMpUser.name}. Terima kasih 🙏`)}" target="_blank"><button type="button" class="tiny">📱 Ingatkan WA</button></a>` : '';
+    return `<div class="item-row">
+      <div class="flex" style="justify-content:space-between;">
+        <b>${d.name}</b>
+        <span class="badge ${d.paid ? 'ok' : 'pending'}">${d.paid ? 'Lunas' : 'Belum Lunas'}</span>
+      </div>
+      <div style="font-size:12px;margin:3px 0;">${d.desc || '-'} • <b>${rupiah(d.amount)}</b> • ${new Date(d.createdAt || Date.now()).toLocaleDateString('id-ID')}</div>
+      <div class="flex flex-wrap" style="margin-top:6px;">
+        <button class="tiny ${d.paid ? 'ghost' : 'success'}" onclick="db.collection('mpDebts').doc('${d.id}').update({paid:${!d.paid}})">${d.paid ? '↩️ Batal Lunas' : '✅ Tandai Lunas'}</button>
+        ${!d.paid ? waReminder : ''}
+        <button class="tiny danger" onclick="if(confirm('Hapus catatan ini?')) db.collection('mpDebts').doc('${d.id}').delete()">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+(async function init() {
+  if (currentBrandSlug) {
+    try {
+      const snap = await db.collection('mpUsers').where('brandSlug', '==', currentBrandSlug).limit(1).get();
+      if (!snap.empty) {
+        const b = snap.docs[0].data();
+        applyDynamicBrand(b.brandName || b.name, (b.role === 'agen' ? 'AGEN PULSA' : 'MASTER PULSA') + ' • ' + (b.name || ''));
+      }
+    } catch (_) {}
+  } else {
+    applyDynamicBrand('MASTER PULSA', 'Layanan PPOB Resmi • Pulsa, Data & Token PLN');
+  }
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('mpSession') || 'null');
+    if (saved && saved.id) {
+      const doc = await db.collection('mpUsers').doc(saved.id).get();
+      if (doc.exists && doc.data().status === 'approved') {
+        currentMpUser = { id: doc.id, ...doc.data() };
+        enterApp();
+      }
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>
