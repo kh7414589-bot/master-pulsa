@@ -283,6 +283,7 @@
           <button type="button" id="mpQl_Apps" class="small" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fde047;font-weight:800;padding:12px 8px;border:2px solid #facc15;border-radius:10px;" onclick="switchPpobType('apps')">✨ Aplikasi Bermanfaat</button>
         </div>
         <div id="ppobStandardWrap" class="hidden">
+          <div id="mpPlnFeeNote" class="msg info hidden" style="margin:6px 0 8px;font-size:12px;"></div>
           <label id="ppobTargetLabel">Nomor HP Tujuan</label>
           <input id="ppobTargetInput" type="tel" placeholder="Contoh: 081234567890" oninput="renderPpobProducts()">
           <div id="ppobProductsGrid" class="ppob-grid"></div>
@@ -765,6 +766,18 @@ function switchPpobType(type, ewProvider) {
   if (ab) ab.style.boxShadow = '0 0 0 3px #fde047';
   if (stdWrap) stdWrap.classList.remove('hidden');
   document.getElementById('ppobTargetLabel').textContent = type === 'pln' ? 'Nomor Meter PLN' : 'Nomor HP Tujuan';
+  const plnNoteEl = document.getElementById('mpPlnFeeNote');
+  if (plnNoteEl) {
+    if (type === 'pln') {
+      const isAgen = currentMpUser && currentMpUser.role === 'agen';
+      const mk = isAgen ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
+      const untung = Math.max(0, 1500 - SYSTEM_FEE - mk);
+      plnNoteEl.innerHTML = `⚡ <b>Token PLN:</b> Biaya admin pelanggan <b>Rp 2.500</b> (modal Rp 1.000, sisa Rp 1.500). Estimasi laba bersih Anda: <b style="color:#059669;">${rupiah(untung)}/trx</b>.`;
+      plnNoteEl.classList.remove('hidden');
+    } else {
+      plnNoteEl.classList.add('hidden');
+    }
+  }
   document.getElementById('ppobTargetInput').placeholder = type === 'pln' ? 'Contoh: 12345678901' : 'Contoh: 081234567890';
   renderPpobProducts();
   if (stdWrap) stdWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
