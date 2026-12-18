@@ -261,6 +261,7 @@
       <button data-tab="tabRekap" onclick="switchMpTab('tabRekap')">📊 Rekap Transaksi</button>
       <button data-tab="tabHutang" onclick="switchMpTab('tabHutang')">📒 Catatan Hutang</button>
       <button data-tab="tabBanner" onclick="switchMpTab('tabBanner')">🖨️ Banner A4</button>
+      <button data-tab="tabLaporan" onclick="switchMpTab('tabLaporan')">🚨 Laporan</button>
     </div>
 
     <!-- TAB 1: TRANSAKSI PPOB -->
@@ -496,6 +497,42 @@
       </div>
     </div>
 
+    <!-- TAB 7: LAPORAN KECURANGAN / SENGKETA 2 PIHAK -->
+    <div id="tabLaporan" class="hidden">
+      <div id="laporanIncomingWrap" class="card hidden" style="border:2px solid #dc2626;background:#fef2f2;">
+        <h2 style="color:#991b1b;margin-top:0;">⚠️ Ada Laporan Masuk Terhadap Anda — Wajib Konfirmasi</h2>
+        <p style="font-size:12px;color:#7f1d1d;">Harap konfirmasi apakah kejadian di bawah benar terjadi atau tidak. Admin akan meninjau konfirmasi kedua pihak sebelum mengambil keputusan.</p>
+        <div id="laporanIncomingList"></div>
+      </div>
+
+      <div class="card">
+        <h2>🚨 Ajukan Laporan Kecurangan / Sengketa</h2>
+        <p style="font-size:12px;color:var(--muted);margin-top:0;">Laporan akan masuk langsung ke Admin Toko Modern dan meminta konfirmasi kedua pihak (Pelapor &amp; Terlapor) sebelum Admin memutuskan tarik paksa saldo.</p>
+        <label>Pihak yang Dilaporkan</label>
+        <select id="lapTargetUser"><option value="">-- Memuat daftar pihak terkait --</option></select>
+        <label>Jenis Masalah</label>
+        <select id="lapIssueType">
+          <option value="Sudah bayar / transfer, saldo belum masuk">Sudah bayar / transfer, saldo belum masuk</option>
+          <option value="Saldo sudah masuk, tapi belum dibayar tunai">Saldo sudah masuk, tapi belum dibayar tunai</option>
+          <option value="Alasan tidak sesuai / kecurangan lainnya">Alasan tidak sesuai / kecurangan lainnya</option>
+        </select>
+        <label>Nominal Sengketa (Rp)</label>
+        <input id="lapAmount" type="number" min="1" placeholder="Contoh: 50000">
+        <label>Kronologi / Penjelasan Singkat</label>
+        <textarea id="lapDesc" rows="3" placeholder="Jelaskan waktu kejadian, metode bayar, dan masalah yang terjadi..."></textarea>
+        <label>Upload Bukti Transfer / Screenshot / Foto</label>
+        <input id="lapEvidenceFile" type="file" accept="image/*" onchange="previewLapEvidence(event)">
+        <div id="lapEvidencePreview" style="margin-top:6px;"></div>
+        <button type="button" id="btnSubmitLaporan" class="danger" style="width:100%;margin-top:10px;font-weight:800;padding:12px;" onclick="submitFraudReport()">🚨 Kirim Laporan ke Admin</button>
+        <div id="lapMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>📜 Riwayat Laporan Saya</h2>
+        <div id="laporanSentList"><p style="color:var(--muted);font-size:12px;">Belum ada laporan yang diajukan.</p></div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -684,7 +721,7 @@ function resetMpPpobCollapsed() {
 }
 
 function switchMpTab(tabId) {
-  ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang', 'tabBanner'].forEach(id => {
+  ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang', 'tabBanner', 'tabLaporan'].forEach(id => {
     document.getElementById(id).classList.toggle('hidden', id !== tabId);
   });
   document.querySelectorAll('#mainTabs button').forEach(b => {
@@ -692,6 +729,7 @@ function switchMpTab(tabId) {
   });
   if (tabId === 'tabPpob') resetMpPpobCollapsed();
   if (tabId === 'tabBanner' && typeof initA4Banner === 'function') initA4Banner();
+  if (tabId === 'tabLaporan' && typeof initLaporanTab === 'function') initLaporanTab();
 }
 
 function switchPpobType(type, ewProvider) {
@@ -2554,6 +2592,187 @@ function laporkanSengketaKeAdmin() {
     'Mohon bantuan Admin untuk pengecekan log mutasi & arbitrase.'
   ];
   window.open('https://wa.me/' + adminWa + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+}
+</script>
+
+
+<script>
+// === LAPORAN KECURANGAN / SENGKETA 2 PIHAK (MASTER & AGEN) ===
+let lapEvidenceBase64 = '';
+let lapSentUnsub = null;
+let lapIncomingUnsub = null;
+
+function escLap(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function previewLapEvidence(evt) {
+  const file = evt.target.files && evt.target.files[0];
+  const prev = document.getElementById('lapEvidencePreview');
+  if (!file) { lapEvidenceBase64 = ''; if (prev) prev.innerHTML = ''; return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 900;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      lapEvidenceBase64 = cv.toDataURL('image/jpeg', 0.72);
+      if (prev) prev.innerHTML = `<img src="${lapEvidenceBase64}" style="max-width:100%;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;">`;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function initLaporanTab() {
+  if (!currentMpUser || typeof db === 'undefined' || !db) return;
+  const sel = document.getElementById('lapTargetUser');
+  if (sel) {
+    if (currentMpUser.role === 'agen' && currentMpUser.masterId) {
+      const mSnap = await db.collection('mpUsers').doc(currentMpUser.masterId).get();
+      if (mSnap.exists) {
+        const m = mSnap.data() || {};
+        sel.innerHTML = `<option value="${mSnap.id}">[MASTER] ${escLap(m.name || '-')} (${escLap(m.brandName || 'Master Pulsa')}) • ${escLap(m.phone || '-')}</option>`;
+      } else {
+        sel.innerHTML = '<option value="">Master tidak ditemukan</option>';
+      }
+    } else {
+      const agSnap = await db.collection('mpUsers').where('masterId', '==', currentMpUser.id).get();
+      const ags = agSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (ags.length === 0) {
+        sel.innerHTML = '<option value="">Belum ada Agen terdaftar</option>';
+      } else {
+        sel.innerHTML = '<option value="">-- Pilih Agen yang Dilaporkan --</option>' + ags.map(a =>
+          `<option value="${a.id}">[AGEN] ${escLap(a.name || '-')} • ${escLap(a.phone || '-')}</option>`
+        ).join('');
+      }
+    }
+  }
+  startLaporanListeners();
+}
+
+function startLaporanListeners() {
+  if (!currentMpUser || typeof db === 'undefined' || !db) return;
+  if (!lapSentUnsub) {
+    lapSentUnsub = db.collection('mpFraudReports').where('reporterId', '==', currentMpUser.id).onSnapshot(snap => {
+      const box = document.getElementById('laporanSentList');
+      if (!box) return;
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (list.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada laporan yang diajukan.</p>';
+        return;
+      }
+      box.innerHTML = list.map(r => {
+        const tResp = r.reportedResponse === 'admit' ? '✅ Diakui Benar' : (r.reportedResponse === 'deny' ? '❌ Dibantah' : '⏳ Menunggu Konfirmasi Terlapor');
+        const bCls = r.status?.startsWith('Selesai') ? 'approved' : (r.status === 'Ditolak' ? 'rejected' : 'pending');
+        return `<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <b>Terlapor: ${escLap(r.reportedName)} (${rupiah(r.amount || 0)})</b>
+            <span class="badge ${bCls}">${escLap(r.status || 'Menunggu')}</span>
+          </div>
+          <div style="color:#475569;margin-top:3px;">${escLap(r.issueType)}</div>
+          <div style="color:#64748b;margin-top:2px;">${escLap(r.description)}</div>
+          <div style="margin-top:4px;font-size:11px;">Konfirmasi Terlapor: <b>${tResp}</b>${r.reportedNote ? ` — "${escLap(r.reportedNote)}"` : ''}</div>
+          ${r.adminNote ? `<div style="margin-top:4px;background:#ecfdf5;padding:4px 8px;border-radius:6px;color:#065f46;">Keputusan Admin: <b>${escLap(r.adminNote)}</b></div>` : ''}
+          <div style="color:#94a3b8;font-size:11px;margin-top:3px;">${new Date(r.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+        </div>`;
+      }).join('');
+    });
+  }
+  if (!lapIncomingUnsub) {
+    lapIncomingUnsub = db.collection('mpFraudReports').where('reportedId', '==', currentMpUser.id).onSnapshot(snap => {
+      const wrap = document.getElementById('laporanIncomingWrap');
+      const box = document.getElementById('laporanIncomingList');
+      if (!wrap || !box) return;
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const pending = list.filter(x => x.reportedResponse === 'pending');
+      wrap.classList.toggle('hidden', pending.length === 0);
+      if (pending.length === 0) return;
+      box.innerHTML = pending.map(r => `<div style="background:#fff;border:1px solid #fca5a5;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;">
+        <div><b>Pelapor: ${escLap(r.reporterName)} (${r.reporterRole === 'master' ? 'MASTER' : 'AGEN'})</b> • <b>${rupiah(r.amount || 0)}</b></div>
+        <div style="color:#991b1b;margin-top:2px;"><b>${escLap(r.issueType)}</b></div>
+        <div style="color:#334155;margin-top:2px;">${escLap(r.description)}</div>
+        ${r.evidenceDataUrl ? `<img src="${r.evidenceDataUrl}" style="max-width:100%;max-height:200px;border-radius:8px;margin-top:6px;border:1px solid #e2e8f0;">` : ''}
+        <input id="lapRespNote_${r.id}" type="text" placeholder="Tulis penjelasan / konfirmasi Anda..." style="margin-top:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+          <button type="button" class="success small" style="font-weight:800;padding:8px;" onclick="konfirmasiLaporanMasuk('${r.id}','admit')">✅ Benar, Terjadi</button>
+          <button type="button" class="danger small" style="font-weight:800;padding:8px;" onclick="konfirmasiLaporanMasuk('${r.id}','deny')">❌ Bantah</button>
+        </div>
+      </div>`).join('');
+    });
+  }
+}
+
+async function submitFraudReport() {
+  const msg = document.getElementById('lapMsg');
+  if (!currentMpUser) return;
+  const targetId = document.getElementById('lapTargetUser').value;
+  const issueType = document.getElementById('lapIssueType').value;
+  const amount = Math.round(Number(document.getElementById('lapAmount').value || 0));
+  const desc = (document.getElementById('lapDesc').value || '').trim();
+  if (!targetId) return (msg.innerHTML = '<div class="msg err">Pilih pihak yang dilaporkan.</div>');
+  if (!amount || amount <= 0) return (msg.innerHTML = '<div class="msg err">Masukkan nominal sengketa yang valid.</div>');
+  if (!desc) return (msg.innerHTML = '<div class="msg err">Wajib isi kronologi / penjelasan singkat.</div>');
+
+  const btn = document.getElementById('btnSubmitLaporan');
+  btn.disabled = true;
+  btn.textContent = '⏳ Mengirim laporan...';
+  try {
+    const tSnap = await db.collection('mpUsers').doc(targetId).get();
+    const t = tSnap.exists ? (tSnap.data() || {}) : {};
+    await db.collection('mpFraudReports').add({
+      reporterId: currentMpUser.id,
+      reporterName: currentMpUser.name || '-',
+      reporterRole: currentMpUser.role || 'agen',
+      reporterPhone: currentMpUser.phone || '',
+      reportedId: targetId,
+      reportedName: t.name || '-',
+      reportedRole: t.role || '',
+      reportedPhone: t.phone || '',
+      brandName: t.brandName || currentMpUser.brandName || 'MASTER PULSA',
+      issueType,
+      amount,
+      description: desc,
+      evidenceDataUrl: lapEvidenceBase64 || '',
+      reporterConfirmed: true,
+      reportedResponse: 'pending',
+      reportedNote: '',
+      status: 'Menunggu Konfirmasi Pihak Terlapor',
+      adminNote: '',
+      createdAt: Date.now()
+    });
+    msg.innerHTML = '<div class="msg ok">✅ Laporan terkirim ke Admin Toko Modern &amp; menunggu konfirmasi pihak terlapor.</div>';
+    document.getElementById('lapAmount').value = '';
+    document.getElementById('lapDesc').value = '';
+    document.getElementById('lapEvidenceFile').value = '';
+    document.getElementById('lapEvidencePreview').innerHTML = '';
+    lapEvidenceBase64 = '';
+  } catch (e) {
+    msg.innerHTML = `<div class="msg err">Gagal mengirim laporan: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🚨 Kirim Laporan ke Admin';
+  }
+}
+
+async function konfirmasiLaporanMasuk(reportId, decision) {
+  const note = (document.getElementById('lapRespNote_' + reportId)?.value || '').trim();
+  const status = decision === 'admit'
+    ? 'Siap Diputus Admin (Diakui Benar)'
+    : 'Siap Diputus Admin (Dibantah)';
+  await db.collection('mpFraudReports').doc(reportId).update({
+    reportedResponse: decision,
+    reportedNote: note,
+    reportedConfirmedAt: Date.now(),
+    status
+  });
+  alert(decision === 'admit'
+    ? '✅ Konfirmasi diterima. Admin akan menindaklanjuti penyelesaian.'
+    : '⚠️ Bantahan terkirim ke Admin untuk diperiksa bersama bukti.');
 }
 </script>
 
