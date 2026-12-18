@@ -772,7 +772,7 @@ function switchPpobType(type, ewProvider) {
       const isAgen = currentMpUser && currentMpUser.role === 'agen';
       const mk = isAgen ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
       const untung = Math.max(0, 1500 - SYSTEM_FEE - mk);
-      plnNoteEl.innerHTML = `⚡ <b>Token PLN:</b> Biaya admin pelanggan <b>Rp 2.500</b> (modal Rp 1.000, sisa Rp 1.500). Estimasi laba bersih Anda: <b style="color:#059669;">${rupiah(untung)}/trx</b>.`;
+      plnNoteEl.innerHTML = `⚡ <b style="color:#059669;">Keuntungan ${rupiah(untung)}/trx</b>`;
       plnNoteEl.classList.remove('hidden');
     } else {
       plnNoteEl.classList.add('hidden');
