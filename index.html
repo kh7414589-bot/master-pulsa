@@ -265,16 +265,49 @@
     <!-- TAB 1: TRANSAKSI PPOB -->
     <div id="tabPpob">
       <div class="card">
-        <div class="role-toggle">
+        <div class="role-toggle" style="flex-wrap:wrap;">
           <button id="btnTypePulsa" class="active" onclick="switchPpobType('pulsa')">📱 Pulsa</button>
           <button id="btnTypeData" onclick="switchPpobType('data')">🌐 Paket Data</button>
           <button id="btnTypePln" onclick="switchPpobType('pln')">⚡ Token PLN</button>
+          <button id="btnTypeEwallet" onclick="switchPpobType('ewallet')">💳 E-Wallet</button>
         </div>
-        <label id="ppobTargetLabel">Nomor HP Tujuan</label>
-        <input id="ppobTargetInput" type="tel" placeholder="Contoh: 081234567890" oninput="renderPpobProducts()">
-        <div id="ppobProductsGrid" class="ppob-grid"></div>
-        <button id="btnSubmitPpob" class="success" style="width:100%;margin-top:12px;" onclick="submitMpPpob()">⚡ Beli Sekarang</button>
-        <div id="ppobMsg"></div>
+        <div id="ppobStandardWrap">
+          <label id="ppobTargetLabel">Nomor HP Tujuan</label>
+          <input id="ppobTargetInput" type="tel" placeholder="Contoh: 081234567890" oninput="renderPpobProducts()">
+          <div id="ppobProductsGrid" class="ppob-grid"></div>
+          <button id="btnSubmitPpob" class="success" style="width:100%;margin-top:12px;" onclick="submitMpPpob()">⚡ Beli Sekarang</button>
+          <div id="ppobMsg"></div>
+        </div>
+        <div id="mpEwalletWrap" class="hidden">
+          <p style="font-size:12px;color:var(--muted);margin:6px 0 8px;">Top Up saldo E-Wallet (proses manual oleh Admin, notifikasi WhatsApp aktif). Biaya admin ke pelanggan <b id="mpEwAdminFeeLbl">Rp 2.000</b>.</p>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
+            <button type="button" id="mpEwBtnOVO" class="small" style="background:#6d28d9;color:#fff;font-weight:800;padding:12px 8px;border:3px solid #fde047;border-radius:10px;" onclick="selectMpEwallet('OVO')">💜 OVO</button>
+            <button type="button" id="mpEwBtnDANA" class="small" style="background:#0284c7;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="selectMpEwallet('DANA')">💙 DANA</button>
+            <button type="button" id="mpEwBtnShopeePay" class="small" style="background:#ea580c;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="selectMpEwallet('ShopeePay')">🧡 ShopeePay</button>
+            <button type="button" id="mpEwBtnGoPay" class="small" style="background:#059669;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="selectMpEwallet('GoPay')">💚 GoPay (Go-Jek)</button>
+          </div>
+          <label id="mpEwPhoneLabel">Nomor HP Tujuan (OVO)</label>
+          <input id="mpEwPhone" type="tel" placeholder="Contoh: 081234567890">
+          <label>Nominal Top Up (Min Rp 10.000)</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;">
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(10000)">10rb</button>
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(20000)">20rb</button>
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(25000)">25rb</button>
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(50000)">50rb</button>
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(100000)">100rb</button>
+            <button type="button" class="small" style="background:#e2e8f0;color:#0f172a;" onclick="setMpEwNominal(200000)">200rb</button>
+          </div>
+          <input id="mpEwNominal" type="number" min="10000" placeholder="Contoh: 50000" oninput="updateMpEwBreakdown()">
+          <div id="mpEwBreakdownBox" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin:10px 0;font-size:12px;line-height:1.6;">
+            Masukkan nominal minimal Rp 10.000.
+          </div>
+          <button type="button" id="btnSubmitMpEw" class="success" style="width:100%;font-weight:800;" onclick="submitMpEwallet()">💳 Ajukan Top Up E-Wallet</button>
+          <div id="mpEwMsg"></div>
+          <div style="margin-top:14px;">
+            <h3 style="font-size:13px;margin:0 0 8px;">📜 Riwayat Top Up E-Wallet Saya</h3>
+            <div id="mpEwHistoryBox"><p style="color:var(--muted);font-size:12px;">Belum ada transaksi E-Wallet.</p></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -601,6 +634,19 @@ function switchPpobType(type) {
   document.getElementById('btnTypePulsa').classList.toggle('active', type === 'pulsa');
   document.getElementById('btnTypeData').classList.toggle('active', type === 'data');
   document.getElementById('btnTypePln').classList.toggle('active', type === 'pln');
+  const ewBtn = document.getElementById('btnTypeEwallet');
+  if (ewBtn) ewBtn.classList.toggle('active', type === 'ewallet');
+  const stdWrap = document.getElementById('ppobStandardWrap');
+  const ewWrap = document.getElementById('mpEwalletWrap');
+  if (type === 'ewallet') {
+    if (stdWrap) stdWrap.classList.add('hidden');
+    if (ewWrap) ewWrap.classList.remove('hidden');
+    initMpEwalletListeners();
+    updateMpEwBreakdown();
+    return;
+  }
+  if (stdWrap) stdWrap.classList.remove('hidden');
+  if (ewWrap) ewWrap.classList.add('hidden');
   document.getElementById('ppobTargetLabel').textContent = type === 'pln' ? 'Nomor Meter PLN' : 'Nomor HP Tujuan';
   document.getElementById('ppobTargetInput').placeholder = type === 'pln' ? 'Contoh: 12345678901' : 'Contoh: 081234567890';
   renderPpobProducts();
@@ -1431,5 +1477,186 @@ function renderDebts() {
   } catch (_) {}
 })();
 </script>
+
+<script>
+// === TOP UP E-WALLET MODULE (MASTER PULSA & AGEN) ===
+const MP_EW_COLORS = { OVO: '#6d28d9', DANA: '#0284c7', ShopeePay: '#ea580c', GoPay: '#059669' };
+let mpEwConfig = {
+  biayaAdmin: 2000,
+  systemFee: 100,
+  modalFees: { OVO: 500, DANA: 500, ShopeePay: 500, GoPay: 500 }
+};
+let mpSelectedEw = 'OVO';
+let mpEwCfgUnsub = null;
+let mpEwHistUnsub = null;
+
+function getMpEwModalFee(provider) {
+  const mf = mpEwConfig.modalFees || {};
+  return mf[provider] != null ? Number(mf[provider]) : 500;
+}
+
+function initMpEwalletListeners() {
+  if (typeof db === 'undefined' || !db) return;
+  if (!mpEwCfgUnsub) {
+    mpEwCfgUnsub = db.collection('settings').doc('ewalletConfig').onSnapshot(doc => {
+      if (doc.exists) {
+        const d = doc.data() || {};
+        mpEwConfig = {
+          biayaAdmin: d.biayaAdmin != null ? Number(d.biayaAdmin) : 2000,
+          systemFee: d.systemFee != null ? Number(d.systemFee) : 100,
+          modalFees: {
+            OVO: d.modalFees?.OVO != null ? Number(d.modalFees.OVO) : 500,
+            DANA: d.modalFees?.DANA != null ? Number(d.modalFees.DANA) : 500,
+            ShopeePay: d.modalFees?.ShopeePay != null ? Number(d.modalFees.ShopeePay) : 500,
+            GoPay: d.modalFees?.GoPay != null ? Number(d.modalFees.GoPay) : 500
+          }
+        };
+      }
+      const lbl = document.getElementById('mpEwAdminFeeLbl');
+      if (lbl) lbl.textContent = rupiah(mpEwConfig.biayaAdmin);
+      updateMpEwBreakdown();
+    });
+  }
+  if (currentMpUser && !mpEwHistUnsub) {
+    mpEwHistUnsub = db.collection('ewalletOrders').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
+      const box = document.getElementById('mpEwHistoryBox');
+      if (!box) return;
+      const list = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(x => x.source === 'master_pulsa')
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (list.length === 0) {
+        box.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada transaksi E-Wallet.</p>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 30).map(x => {
+        const bCls = x.status === 'Berhasil' ? 'approved' : (x.status === 'Gagal' ? 'rejected' : 'pending');
+        return `<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:8px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <b>${x.provider} ${rupiah(x.nominal || 0)}</b>
+            <span class="badge ${bCls}">${x.status || 'Pending'}</span>
+          </div>
+          <div style="color:#475569;margin-top:3px;">Tujuan: <b>${x.targetNumber}</b> • Potong Deposit: <b>${rupiah(x.totalCharge || 0)}</b></div>
+          <div style="color:#64748b;margin-top:2px;">${x.replyMessage || ''}</div>
+          <div style="color:#94a3b8;font-size:11px;margin-top:2px;">${new Date(x.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+        </div>`;
+      }).join('');
+    });
+  }
+}
+
+function selectMpEwallet(provider) {
+  mpSelectedEw = provider;
+  ['OVO', 'DANA', 'ShopeePay', 'GoPay'].forEach(p => {
+    const btn = document.getElementById('mpEwBtn' + p);
+    if (!btn) return;
+    btn.style.border = p === provider ? '3px solid #fde047' : '2px solid transparent';
+    btn.style.opacity = p === provider ? '1' : '0.82';
+  });
+  const lbl = document.getElementById('mpEwPhoneLabel');
+  if (lbl) lbl.textContent = `Nomor HP Tujuan (${provider})`;
+  updateMpEwBreakdown();
+}
+
+function setMpEwNominal(val) {
+  const el = document.getElementById('mpEwNominal');
+  if (el) el.value = val;
+  updateMpEwBreakdown();
+}
+
+function updateMpEwBreakdown() {
+  const box = document.getElementById('mpEwBreakdownBox');
+  if (!box) return;
+  const nominal = Math.round(Number(document.getElementById('mpEwNominal')?.value || 0));
+  const biayaAdmin = Number(mpEwConfig.biayaAdmin || 2000);
+  const modalFee = getMpEwModalFee(mpSelectedEw);
+  const sysFee = Number(mpEwConfig.systemFee != null ? mpEwConfig.systemFee : SYSTEM_FEE);
+  const isAgen = currentMpUser && currentMpUser.role === 'agen';
+  const masterMarkup = isAgen ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
+
+  if (!nominal || nominal < 10000) {
+    box.innerHTML = `E-Wallet: <b>${mpSelectedEw}</b> • Biaya Admin Pelanggan: <b>${rupiah(biayaAdmin)}</b><br><span style="color:var(--muted);">Masukkan nominal minimal Rp 10.000</span>`;
+    return;
+  }
+  const hargaPelanggan = nominal + biayaAdmin;
+  const totalCharge = nominal + modalFee + sysFee + masterMarkup;
+  const profit = Math.max(0, biayaAdmin - modalFee - sysFee - masterMarkup);
+  box.innerHTML = `
+    <div>E-Wallet: <b style="color:${MP_EW_COLORS[mpSelectedEw] || '#0f172a'};">${mpSelectedEw}</b></div>
+    <div>Bayar Pelanggan (Nominal + Admin): <b>${rupiah(hargaPelanggan)}</b></div>
+    <div>Potong Saldo Deposit Anda: <b style="color:#0f172a;">${rupiah(totalCharge)}</b></div>
+    <div style="border-top:1px dashed #cbd5e1;margin-top:4px;padding-top:4px;">Keuntungan Bersih Anda: <b style="color:#059669;font-size:14px;">${rupiah(profit)}</b></div>
+  `;
+}
+
+async function submitMpEwallet() {
+  const msg = document.getElementById('mpEwMsg');
+  if (!currentMpUser) return;
+  const phone = (document.getElementById('mpEwPhone').value || '').replace(/[^0-9]/g, '');
+  const nominal = Math.round(Number(document.getElementById('mpEwNominal').value || 0));
+  if (phone.length < 9) {
+    msg.innerHTML = '<div class="msg err">Nomor HP tujuan tidak valid.</div>';
+    return;
+  }
+  if (!nominal || nominal < 10000) {
+    msg.innerHTML = '<div class="msg err">Nominal top up minimal Rp 10.000.</div>';
+    return;
+  }
+  const biayaAdmin = Number(mpEwConfig.biayaAdmin || 2000);
+  const modalFee = getMpEwModalFee(mpSelectedEw);
+  const sysFee = Number(mpEwConfig.systemFee != null ? mpEwConfig.systemFee : SYSTEM_FEE);
+  const isAgen = currentMpUser.role === 'agen';
+  const masterMarkup = isAgen ? Math.min(MAX_MARKUP, Math.max(0, Number(currentMpUser.markup || 0))) : 0;
+  const totalCharge = nominal + modalFee + sysFee + masterMarkup;
+  if ((currentMpUser.depositSaldo || 0) < totalCharge) {
+    msg.innerHTML = `<div class="msg err">Saldo Deposit tidak mencukupi. Butuh <b>${rupiah(totalCharge)}</b>, saldo Anda <b>${rupiah(currentMpUser.depositSaldo || 0)}</b>.</div>`;
+    return;
+  }
+  const btn = document.getElementById('btnSubmitMpEw');
+  btn.disabled = true;
+  btn.textContent = '⏳ Mengirim pesanan...';
+  try {
+    const autoReply = 'Mohon menunggu beberapa saat, transaksi sedang di proses';
+    const brandName = (typeof activeBrandInfo !== 'undefined' && activeBrandInfo?.brandName)
+      ? activeBrandInfo.brandName
+      : (currentMpUser.brandName || 'MASTER PULSA');
+    const ref = await db.collection('ewalletOrders').add({
+      source: 'master_pulsa',
+      brandName,
+      userId: currentMpUser.id,
+      userName: currentMpUser.name || 'Mitra',
+      userPhone: currentMpUser.phone || '',
+      userRole: currentMpUser.role || 'master',
+      masterId: isAgen ? (currentMpUser.masterId || '') : currentMpUser.id,
+      provider: mpSelectedEw,
+      targetNumber: phone,
+      nominal,
+      biayaAdmin,
+      modalFee,
+      systemFee: sysFee,
+      masterMarkup,
+      totalCharge,
+      status: 'Pending',
+      replyMessage: autoReply,
+      createdAt: Date.now()
+    });
+    fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'ewallet-notify', orderId: ref.id })
+    }).catch(e => console.warn('ewallet-notify err', e));
+
+    msg.innerHTML = `<div class="msg ok">⏳ <b>${autoReply}</b><br>Pesanan <b>${mpSelectedEw} ${rupiah(nominal)}</b> ke <b>${phone}</b> sudah dikirim ke Admin (notifikasi WA aktif).</div>`;
+    document.getElementById('mpEwNominal').value = '';
+    updateMpEwBreakdown();
+    initMpEwalletListeners();
+  } catch (e) {
+    msg.innerHTML = `<div class="msg err">Gagal mengajukan top up: ${e.message}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💳 Ajukan Top Up E-Wallet';
+  }
+}
+</script>
+
 </body>
 </html>
