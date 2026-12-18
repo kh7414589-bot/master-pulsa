@@ -360,6 +360,11 @@
       <!-- LANGSUNG KE MASTER PULSA (KHUSUS AGEN) -->
       <div id="boxTopupMaster" class="card hidden">
         <h2>👤 Isi Saldo Langsung ke Master Pulsa</h2>
+        <div style="background:#fef2f2;border:2px solid #ef4444;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:12px;color:#991b1b;line-height:1.5;">
+          <b>🛡️ Aturan Keamanan Transaksi Tunai / Manual:</b><br>
+          • Lakukan serah terima uang &amp; pengiriman saldo secara bersamaan saat tatap muka dan cek notifikasi saldo masuk di kedua HP.<br>
+          • Setiap transaksi tercatat permanen di sistem. Jika ada pihak yang curang (uang diterima tapi saldo tidak dikirim, atau saldo masuk tapi tidak dibayar), <b>Admin berhak menarik paksa saldo &amp; membekukan akun</b>.
+        </div>
         <div id="masterBankInfo" class="msg info" style="margin-top:0;"></div>
         <label>Nominal Isi Saldo (Rp)</label>
         <input id="topupMasterAmount" type="number" placeholder="Contoh: 50000">
@@ -369,6 +374,7 @@
           <button class="success" style="flex:1;" onclick="submitTopupToMaster()">📤 Ajukan ke Master</button>
           <button class="warn" style="flex:1;" onclick="hubungiMasterWa()">📱 Hubungi WA Master</button>
         </div>
+        <button type="button" class="danger small" style="width:100%;margin-top:8px;font-weight:800;padding:10px;" onclick="laporkanSengketaKeAdmin()">🚨 Laporkan Sengketa Top Up ke Admin (WA)</button>
         <div id="topupMasterMsg"></div>
       </div>
 
@@ -2527,6 +2533,29 @@ function renderMpAppsHistory() {
     </div>
   </div>
 </div>
+
+
+<script>
+function laporkanSengketaKeAdmin() {
+  if (!currentMpUser) return;
+  const adminWa = '6281346657177';
+  const nom = document.getElementById('topupMasterAmount')?.value || '';
+  const note = document.getElementById('topupMasterNote')?.value || '';
+  const masterName = (typeof activeBrandInfo !== 'undefined' && activeBrandInfo)
+    ? (activeBrandInfo.brandName || activeBrandInfo.name || '-')
+    : (currentMpUser.brandName || '-');
+  const lines = [
+    '🚨 *LAPORAN SENGKETA SALDO MASTER PULSA*',
+    `Pelapor: *${currentMpUser.name || '-'}* (${currentMpUser.role === 'agen' ? 'AGEN' : 'MASTER'})`,
+    `No. HP Pelapor: ${currentMpUser.phone || '-'}`,
+    `Pihak Terkait / Brand: ${masterName}`,
+    nom ? `Nominal: Rp ${Number(nom).toLocaleString('id-ID')}` : 'Nominal: (sebutkan nominal)',
+    note ? `Catatan / Bukti: ${note}` : 'Catatan: (ceritakan kronologi & lampirkan bukti)',
+    'Mohon bantuan Admin untuk pengecekan log mutasi & arbitrase.'
+  ];
+  window.open('https://wa.me/' + adminWa + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+}
+</script>
 
 </body>
 </html>
