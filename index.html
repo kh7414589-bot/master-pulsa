@@ -265,13 +265,21 @@
     <!-- TAB 1: TRANSAKSI PPOB -->
     <div id="tabPpob">
       <div class="card">
-        <div class="role-toggle" style="flex-wrap:wrap;">
-          <button id="btnTypePulsa" class="active" onclick="switchPpobType('pulsa')">📱 Pulsa</button>
-          <button id="btnTypeData" onclick="switchPpobType('data')">🌐 Paket Data</button>
-          <button id="btnTypePln" onclick="switchPpobType('pln')">⚡ Token PLN</button>
-          <button id="btnTypeEwallet" onclick="switchPpobType('ewallet')">💳 E-Wallet</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <h2 style="margin:0;font-size:15px;">⚡ Pilih Menu Transaksi</h2>
+          <button type="button" id="btnMpFoldAll" class="small hidden" style="background:#e2e8f0;color:#0f172a;font-size:11px;padding:4px 8px;" onclick="resetMpPpobCollapsed()">✖ Tutup</button>
         </div>
-        <div id="ppobStandardWrap">
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px;">
+          <button type="button" id="btnTypePulsa" class="small" style="background:#1d4ed8;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('pulsa')">📱 Pulsa</button>
+          <button type="button" id="btnTypeData" class="small" style="background:#0f766e;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('data')">🌐 Paket Data</button>
+          <button type="button" id="btnTypePln" class="small" style="background:#facc15;color:#0f172a;font-weight:800;padding:12px 8px;border:2px solid #0284c7;border-radius:10px;" onclick="switchPpobType('pln')">⚡ Token PLN</button>
+          <button type="button" id="btnTypeEwallet" class="small hidden" onclick="switchPpobType('ewallet')">💳 E-Wallet</button>
+          <button type="button" id="mpQl_OVO" class="small" style="background:#6d28d9;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('ewallet','OVO')">💜 Top Up OVO</button>
+          <button type="button" id="mpQl_DANA" class="small" style="background:#0284c7;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('ewallet','DANA')">💙 Top Up DANA</button>
+          <button type="button" id="mpQl_ShopeePay" class="small" style="background:#ea580c;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('ewallet','ShopeePay')">🧡 ShopeePay</button>
+          <button type="button" id="mpQl_GoPay" class="small" style="background:#059669;color:#fff;font-weight:800;padding:12px 8px;border:2px solid transparent;border-radius:10px;" onclick="switchPpobType('ewallet','GoPay')">💚 GoPay</button>
+        </div>
+        <div id="ppobStandardWrap" class="hidden">
           <label id="ppobTargetLabel">Nomor HP Tujuan</label>
           <input id="ppobTargetInput" type="tel" placeholder="Contoh: 081234567890" oninput="renderPpobProducts()">
           <div id="ppobProductsGrid" class="ppob-grid"></div>
@@ -619,6 +627,19 @@ function switchAuthTab(tab) {
   document.getElementById('authRegBox').classList.toggle('hidden', tab !== 'register');
 }
 
+function resetMpPpobCollapsed() {
+  const stdWrap = document.getElementById('ppobStandardWrap');
+  const ewWrap = document.getElementById('mpEwalletWrap');
+  if (stdWrap) stdWrap.classList.add('hidden');
+  if (ewWrap) ewWrap.classList.add('hidden');
+  ['btnTypePulsa', 'btnTypeData', 'btnTypePln', 'mpQl_OVO', 'mpQl_DANA', 'mpQl_ShopeePay', 'mpQl_GoPay'].forEach(bid => {
+    const b = document.getElementById(bid);
+    if (b) b.style.boxShadow = 'none';
+  });
+  const foldBtn = document.getElementById('btnMpFoldAll');
+  if (foldBtn) foldBtn.classList.add('hidden');
+}
+
 function switchMpTab(tabId) {
   ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang'].forEach(id => {
     document.getElementById(id).classList.toggle('hidden', id !== tabId);
@@ -626,30 +647,36 @@ function switchMpTab(tabId) {
   document.querySelectorAll('#mainTabs button').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tabId);
   });
+  if (tabId === 'tabPpob') resetMpPpobCollapsed();
 }
 
-function switchPpobType(type) {
+function switchPpobType(type, ewProvider) {
   selectedPpobType = type;
   selectedProdId = '';
-  document.getElementById('btnTypePulsa').classList.toggle('active', type === 'pulsa');
-  document.getElementById('btnTypeData').classList.toggle('active', type === 'data');
-  document.getElementById('btnTypePln').classList.toggle('active', type === 'pln');
-  const ewBtn = document.getElementById('btnTypeEwallet');
-  if (ewBtn) ewBtn.classList.toggle('active', type === 'ewallet');
+  resetMpPpobCollapsed();
+  const foldBtn = document.getElementById('btnMpFoldAll');
+  if (foldBtn) foldBtn.classList.remove('hidden');
   const stdWrap = document.getElementById('ppobStandardWrap');
   const ewWrap = document.getElementById('mpEwalletWrap');
   if (type === 'ewallet') {
-    if (stdWrap) stdWrap.classList.add('hidden');
+    const prov = ewProvider || 'OVO';
     if (ewWrap) ewWrap.classList.remove('hidden');
+    const ab = document.getElementById('mpQl_' + prov);
+    if (ab) ab.style.boxShadow = '0 0 0 3px #fde047';
+    if (typeof selectMpEwallet === 'function') selectMpEwallet(prov);
     initMpEwalletListeners();
     updateMpEwBreakdown();
+    if (ewWrap) ewWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
+  const activeId = type === 'pulsa' ? 'btnTypePulsa' : (type === 'data' ? 'btnTypeData' : 'btnTypePln');
+  const ab = document.getElementById(activeId);
+  if (ab) ab.style.boxShadow = '0 0 0 3px #fde047';
   if (stdWrap) stdWrap.classList.remove('hidden');
-  if (ewWrap) ewWrap.classList.add('hidden');
   document.getElementById('ppobTargetLabel').textContent = type === 'pln' ? 'Nomor Meter PLN' : 'Nomor HP Tujuan';
   document.getElementById('ppobTargetInput').placeholder = type === 'pln' ? 'Contoh: 12345678901' : 'Contoh: 081234567890';
   renderPpobProducts();
+  if (stdWrap) stdWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function computeUserPrice(prod) {
