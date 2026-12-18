@@ -260,6 +260,7 @@
       <button id="btnTabAgen" data-tab="tabAgen" onclick="switchMpTab('tabAgen')">👥 Agen Saya</button>
       <button data-tab="tabRekap" onclick="switchMpTab('tabRekap')">📊 Rekap Transaksi</button>
       <button data-tab="tabHutang" onclick="switchMpTab('tabHutang')">📒 Catatan Hutang</button>
+      <button data-tab="tabBanner" onclick="switchMpTab('tabBanner')">🖨️ Banner A4</button>
     </div>
 
     <!-- TAB 1: TRANSAKSI PPOB -->
@@ -455,6 +456,30 @@
       </div>
     </div>
 
+    <!-- TAB 6: BANNER CETAK HVS A4 LANDSCAPE -->
+    <div id="tabBanner" class="hidden">
+      <div class="card">
+        <h2>🖨️ Banner Siap Cetak HVS A4 (Landscape)</h2>
+        <p id="bannerRoleHint" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></p>
+        <label>Nama Master / Nama Konter</label>
+        <input id="bnTitle" type="text" placeholder="Contoh: BERKAH CELL / MASTER PULSA" oninput="drawA4Banner()">
+        <label>Nomor WhatsApp / HP</label>
+        <input id="bnPhone" type="tel" placeholder="Contoh: 081234567890" oninput="drawA4Banner()">
+        <label>Alamat / Catatan Tambahan (Opsional)</label>
+        <input id="bnSubtitle" type="text" placeholder="Contoh: Buka Setiap Hari 07.00 - 22.00 WIB" oninput="drawA4Banner()">
+        <div style="margin:12px 0;background:#0f172a;padding:8px;border-radius:12px;overflow:hidden;">
+          <canvas id="a4BannerCanvas" width="1754" height="1240" style="width:100%;height:auto;display:block;border-radius:6px;background:#fff;"></canvas>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="success" style="font-weight:800;padding:12px 8px;" onclick="downloadA4BannerPng()">📥 Simpan PNG (Galeri)</button>
+          <button type="button" style="background:#1e3a8a;color:#fff;font-weight:800;padding:12px 8px;" onclick="printA4BannerPdf()">🖨️ Cetak / PDF A4</button>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5;">
+          Tips cetak HP: ketuk <b>Cetak / PDF A4</b> → pilih ukuran kertas <b>ISO A4</b> → orientasi <b>Landscape</b> → pilih <b>Save as PDF</b> atau kirim langsung ke printer warna.
+        </p>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -641,13 +666,14 @@ function resetMpPpobCollapsed() {
 }
 
 function switchMpTab(tabId) {
-  ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang'].forEach(id => {
+  ['tabPpob', 'tabTopup', 'tabAgen', 'tabRekap', 'tabHutang', 'tabBanner'].forEach(id => {
     document.getElementById(id).classList.toggle('hidden', id !== tabId);
   });
   document.querySelectorAll('#mainTabs button').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tabId);
   });
   if (tabId === 'tabPpob') resetMpPpobCollapsed();
+  if (tabId === 'tabBanner' && typeof initA4Banner === 'function') initA4Banner();
 }
 
 function switchPpobType(type, ewProvider) {
@@ -1682,6 +1708,300 @@ async function submitMpEwallet() {
     btn.disabled = false;
     btn.textContent = '💳 Ajukan Top Up E-Wallet';
   }
+}
+</script>
+
+
+<script>
+// === BANNER HVS A4 LANDSCAPE GENERATOR (1754x1240, 297x210mm) ===
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function fitTextCentered(ctx, text, cx, y, maxW, startSize, minSize, fontFamily, weight) {
+  let size = startSize;
+  while (size >= minSize) {
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+    if (ctx.measureText(text).width <= maxW) break;
+    size -= 2;
+  }
+  ctx.fillText(text, cx, y, maxW);
+}
+
+function initA4Banner() {
+  if (!currentMpUser) return;
+  const isMaster = currentMpUser.role === 'master';
+  const titleEl = document.getElementById('bnTitle');
+  const phoneEl = document.getElementById('bnPhone');
+  const subEl = document.getElementById('bnSubtitle');
+  const hintEl = document.getElementById('bannerRoleHint');
+  if (titleEl && !titleEl.value) {
+    titleEl.value = (currentMpUser.brandName || currentMpUser.name || 'MASTER PULSA').toUpperCase();
+  }
+  if (phoneEl && !phoneEl.value) {
+    phoneEl.value = currentMpUser.phone || '';
+  }
+  if (subEl && !subEl.value) {
+    subEl.value = 'Buka Setiap Hari • Proses Cepat, Aman & Terpercaya';
+  }
+  if (hintEl) {
+    hintEl.innerHTML = isMaster
+      ? 'Mode <b>MASTER PULSA</b>: Banner otomatis memuat ajakan <b>Pendaftaran Agen Pulsa &amp; Paket Data (Gratis Biaya Pendaftaran)</b> serta seluruh produk.'
+      : 'Mode <b>AGEN</b>: Banner khusus promosi konter &amp; seluruh produk digital (tanpa tulisan pendaftaran agen).';
+  }
+  drawA4Banner();
+}
+
+function drawA4Banner() {
+  const canvas = document.getElementById('a4BannerCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = 1754, H = 1240;
+  const isMaster = !currentMpUser || currentMpUser.role === 'master';
+  const rawTitle = (document.getElementById('bnTitle')?.value || currentMpUser?.brandName || currentMpUser?.name || 'MASTER PULSA').trim().toUpperCase();
+  const rawPhone = (document.getElementById('bnPhone')?.value || currentMpUser?.phone || '-').trim();
+  const rawSub = (document.getElementById('bnSubtitle')?.value || 'Buka Setiap Hari • Proses Cepat, Aman & Terpercaya').trim();
+
+  // Deep Sapphire Luxury Background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#07142b');
+  bg.addColorStop(0.5, '#0f2952');
+  bg.addColorStop(1, '#081b38');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Decorative Soft Glow Circles
+  const glow1 = ctx.createRadialGradient(260, 180, 40, 260, 180, 520);
+  glow1.addColorStop(0, 'rgba(250, 204, 21, 0.20)');
+  glow1.addColorStop(1, 'rgba(250, 204, 21, 0)');
+  ctx.fillStyle = glow1;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow2 = ctx.createRadialGradient(W - 240, H - 220, 40, W - 240, H - 220, 540);
+  glow2.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+  glow2.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = glow2;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer Gold Frame & Inner Trim
+  const goldGrad = ctx.createLinearGradient(0, 0, W, H);
+  goldGrad.addColorStop(0, '#fde047');
+  goldGrad.addColorStop(0.5, '#d97706');
+  goldGrad.addColorStop(1, '#fef08a');
+  ctx.strokeStyle = goldGrad;
+  ctx.lineWidth = 14;
+  roundRectPath(ctx, 28, 28, W - 56, H - 56, 36);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+  ctx.lineWidth = 3;
+  roundRectPath(ctx, 48, 48, W - 96, H - 96, 26);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Top Ribbon Badge
+  const ribbonText = isMaster
+    ? 'MELAYANI PENDAFTARAN AGEN PULSA & PAKET DATA DLL  •  GRATIS BIAYA PENDAFTARAN'
+    : 'MELAYANI PENGISIAN & PEMBAYARAN PRODUK DIGITAL  •  PROSES CEPAT & AMAN';
+  const ribGrad = ctx.createLinearGradient(140, 86, W - 140, 160);
+  ribGrad.addColorStop(0, '#facc15');
+  ribGrad.addColorStop(0.5, '#fde047');
+  ribGrad.addColorStop(1, '#eab308');
+  ctx.fillStyle = ribGrad;
+  roundRectPath(ctx, 110, 84, W - 220, 76, 38);
+  ctx.fill();
+
+  ctx.fillStyle = '#0f172a';
+  fitTextCentered(ctx, ribbonText, W / 2, 123, W - 270, 29, 18, 'Arial, sans-serif', '900');
+
+  // Main Headline: NAMA MASTER / NAMA KONTER
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 18;
+  ctx.shadowOffsetY = 6;
+  const titleGrad = ctx.createLinearGradient(0, 200, 0, 340);
+  titleGrad.addColorStop(0, '#ffffff');
+  titleGrad.addColorStop(1, '#fde047');
+  ctx.fillStyle = titleGrad;
+  fitTextCentered(ctx, rawTitle, W / 2, 268, W - 180, 112, 48, 'Arial, sans-serif', '900');
+  ctx.restore();
+
+  // Sub-headline bar
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+  roundRectPath(ctx, 210, 342, W - 420, 56, 28);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#e0f2fe';
+  fitTextCentered(
+    ctx,
+    'TERSEDIA PULSA ALL OPERATOR, PAKET DATA, TOKEN PLN & TOP UP E-WALLET LENGKAP',
+    W / 2, 371, W - 460, 26, 16, 'Arial, sans-serif', '800'
+  );
+
+  // Product Cards Grid (4 columns x 2 rows)
+  const items = [
+    { title: 'PULSA ALL', sub: 'OPERATOR', desc: 'Telkomsel • by.U • Indosat\nXL • Axis • Three • Smartfren', bg: '#dc2626', accent: '#fecaca', icon: '📱' },
+    { title: 'PAKET DATA', sub: 'KUOTA INTERNET', desc: 'Mini • Flash • Freedom\nFlex • Pure • Aigo • Dll', bg: '#0f766e', accent: '#99f6e4', icon: '🌐' },
+    { title: 'TOKEN PLN', sub: 'PRABAYAR RESMI', desc: 'Nominal Lengkap\nLangsung Masuk Hitungan Detik', bg: '#facc15', accent: '#0284c7', dark: true, icon: '⚡' },
+    { title: 'TOP UP', sub: 'OVO', desc: 'Isi Saldo Cepat & Praktis\nKonfirmasi Otomatis', bg: '#6d28d9', accent: '#ddd6fe', icon: '💜' },
+    { title: 'TOP UP', sub: 'DANA', desc: 'Isi Saldo Cepat & Praktis\nHarga Bersahabat', bg: '#0284c7', accent: '#bae6fd', icon: '💙' },
+    { title: 'TOP UP', sub: 'SHOPEEPAY', desc: 'Belanja Makin Mudah\nProses Cepat & Aman', bg: '#ea580c', accent: '#fed7aa', icon: '🧡' },
+    { title: 'TOP UP', sub: 'GOPAY (GO-JEK)', desc: 'Isi Saldo GoPay Instan\nAman & Terpercaya', bg: '#059669', accent: '#a7f3d0', icon: '💚' },
+    isMaster
+      ? { title: 'DAFTAR AGEN', sub: 'GRATIS BIAYA', desc: 'Langsung Bisa Jualan\nSemua Produk Digital', bg: '#d97706', accent: '#fef08a', icon: '👑' }
+      : { title: 'LAYANAN CEPAT', sub: 'AMAN & MURAH', desc: 'Siap Melayani Kebutuhan\nDigital Harian Anda', bg: '#334155', accent: '#cbd5e1', icon: '✅' }
+  ];
+
+  const startX = 92, startY = 446, gapX = 30, gapY = 30;
+  const cardW = (W - startX * 2 - gapX * 3) / 4;
+  const cardH = 250;
+
+  items.forEach((it, idx) => {
+    const col = idx % 4;
+    const row = Math.floor(idx / 4);
+    const x = startX + col * (cardW + gapX);
+    const y = startY + row * (cardH + gapY);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.32)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 6;
+    ctx.fillStyle = it.bg;
+    roundRectPath(ctx, x, y, cardW, cardH, 26);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = it.dark ? '#0284c7' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = it.dark ? 5 : 3;
+    roundRectPath(ctx, x, y, cardW, cardH, 26);
+    ctx.stroke();
+
+    // Icon badge
+    ctx.fillStyle = it.dark ? '#0284c7' : 'rgba(255,255,255,0.18)';
+    roundRectPath(ctx, x + cardW / 2 - 38, y + 18, 76, 62, 18);
+    ctx.fill();
+    ctx.font = 'bold 40px Arial, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(it.icon, x + cardW / 2, y + 51);
+
+    // Titles
+    ctx.fillStyle = it.dark ? '#0f172a' : '#ffffff';
+    fitTextCentered(ctx, it.title, x + cardW / 2, y + 114, cardW - 26, 30, 20, 'Arial, sans-serif', '900');
+    ctx.fillStyle = it.dark ? '#0369a1' : it.accent;
+    fitTextCentered(ctx, it.sub, x + cardW / 2, y + 149, cardW - 26, 26, 18, 'Arial, sans-serif', '900');
+
+    // Divider
+    ctx.fillStyle = it.dark ? 'rgba(2,132,199,0.35)' : 'rgba(255,255,255,0.35)';
+    ctx.fillRect(x + 42, y + 172, cardW - 84, 3);
+
+    // Desc lines
+    ctx.fillStyle = it.dark ? '#1e293b' : '#f8fafc';
+    ctx.font = 'bold 19px Arial, sans-serif';
+    const lines = it.desc.split('\n');
+    lines.forEach((ln, li) => {
+      ctx.fillText(ln, x + cardW / 2, y + 198 + li * 26, cardW - 24);
+    });
+  });
+
+  // Bottom Contact Bar
+  const footY = 1012;
+  const footGrad = ctx.createLinearGradient(92, footY, W - 92, footY + 136);
+  footGrad.addColorStop(0, '#f8fafc');
+  footGrad.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = footGrad;
+  roundRectPath(ctx, 92, footY, W - 184, 134, 28);
+  ctx.fill();
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Left: WA Contact
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#0f172a';
+  ctx.font = '900 24px Arial, sans-serif';
+  ctx.fillText(isMaster ? 'INFO & PENDAFTARAN AGEN (WHATSAPP):' : 'HUBUNGI KAMI (WHATSAPP):', 136, footY + 38);
+  ctx.fillStyle = '#059669';
+  ctx.font = '900 48px Arial, sans-serif';
+  ctx.fillText('📞 ' + rawPhone, 136, footY + 88);
+
+  // Middle/Right badge
+  const bW = 460, bH = 88, bX = W - 122 - bW, bY = footY + 23;
+  ctx.fillStyle = isMaster ? '#1e3a8a' : '#0f766e';
+  roundRectPath(ctx, bX, bY, bW, bH, 22);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde047';
+  fitTextCentered(ctx, isMaster ? 'GRATIS DAFTAR AGEN' : 'LAYANAN DIGITAL LENGKAP', bX + bW / 2, bY + 32, bW - 28, 28, 18, 'Arial, sans-serif', '900');
+  ctx.fillStyle = '#ffffff';
+  fitTextCentered(ctx, rawSub, bX + bW / 2, bY + 64, bW - 28, 18, 12, 'Arial, sans-serif', '700');
+
+  // Subtle footer line
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+  ctx.font = 'bold 18px Arial, sans-serif';
+  ctx.fillText(
+    isMaster
+      ? 'Siap Cetak Warna HVS A4 Landscape • ' + rawTitle
+      : 'Siap Cetak Warna HVS A4 Landscape • ' + rawTitle,
+    W / 2,
+    1180
+  );
+}
+
+function downloadA4BannerPng() {
+  drawA4Banner();
+  const canvas = document.getElementById('a4BannerCanvas');
+  if (!canvas) return;
+  const rawTitle = (document.getElementById('bnTitle')?.value || 'banner').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const fname = `banner-a4-${rawTitle || 'master-pulsa'}.png`;
+  if (canvas.toBlob) {
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/png', 1.0);
+  } else {
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = fname;
+    a.click();
+  }
+}
+
+function printA4BannerPdf() {
+  drawA4Banner();
+  const canvas = document.getElementById('a4BannerCanvas');
+  if (!canvas) return;
+  const dataUrl = canvas.toDataURL('image/png');
+  const win = window.open('', '_blank');
+  if (!win) {
+    alert('Popup diblokir browser. Izinkan popup atau gunakan tombol Simpan PNG (Galeri).');
+    return;
+  }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Banner A4 Landscape</title>
+  <style>
+    @page { size: A4 landscape; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 297mm; height: 210mm; background: #07142b; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    img { width: 297mm; height: 210mm; object-fit: contain; display: block; }
+  </style></head><body><img src="${dataUrl}" onload="setTimeout(function(){window.print();}, 300);"></body></html>`);
+  win.document.close();
 }
 </script>
 
