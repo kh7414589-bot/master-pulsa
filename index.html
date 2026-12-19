@@ -1127,9 +1127,31 @@ function startListeners() {
     renderMergedTopups();
   }));
 
-  // 6. My orders
+  // 6. My orders (with instant auto-reply popup when status turns Berhasil / Gagal)
+  let mpOrdersInitDone = false;
+  const mpOrderPrevStatus = new Map();
   unsubs.push(db.collection('mpOrders').where('userId', '==', currentMpUser.id).onSnapshot(snap => {
-    myOrdersList = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!mpOrdersInitDone) {
+      docs.forEach(o => mpOrderPrevStatus.set(o.id, o.status || 'Pending'));
+      mpOrdersInitDone = true;
+    } else {
+      docs.forEach(o => {
+        const prev = mpOrderPrevStatus.get(o.id);
+        const curr = o.status || 'Pending';
+        if (prev === 'Pending' && (curr === 'Berhasil' || curr === 'Gagal')) {
+          const isOk = curr === 'Berhasil';
+          const fallbackBrand = currentMpUser.brandName || currentMpUser.name || 'MASTER PULSA';
+          const replyText = o.replyMessage || (isOk
+            ? `[${fallbackBrand}] Transaksi ${o.productName || 'PPOB'} ke ${o.targetNumber || '-'} Berhasil. Saldo deposit terpotong ${rupiah(o.totalCharge || 0)}.`
+            : `[${fallbackBrand}] Transaksi ${o.productName || 'PPOB'} ke ${o.targetNumber || '-'} Gagal. Saldo deposit tidak terpotong.`);
+          showMsg('ppobMsg', `${isOk ? '✅' : '❌'} <b>${replyText}</b>`, isOk ? 'ok' : 'err');
+          if (typeof showMpAutoReplyPopup === 'function') showMpAutoReplyPopup(isOk, replyText);
+        }
+        mpOrderPrevStatus.set(o.id, curr);
+      });
+    }
+    myOrdersList = docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     renderRekap();
   }));
 
@@ -1207,7 +1229,7 @@ async function submitMpPpob() {
       masterMarkup,
       totalCharge: price,
       status: 'Pending',
-      replyMessage: '',
+      replyMessage: 'Transaksi sedang di proses, mohon menunggu',
       createdAt: Date.now()
     });
     const res = await fetch(WORKER_URL, {
@@ -1220,7 +1242,7 @@ async function submitMpPpob() {
       showMsg('ppobMsg', '❌ ' + (data.error || 'Gagal mengirim pesanan.'), 'err');
     } else {
       document.getElementById('ppobTargetInput').value = '';
-      showMsg('ppobMsg', `✅ Transaksi <b>${prod.name}</b> ke <b>${target}</b> sedang diproses. Cek statusnya di tab Rekap Transaksi.`, 'ok');
+      showMsg('ppobMsg', `⏳ <b>Transaksi sedang di proses, mohon menunggu.</b><br>${prod.name} ke <b>${target}</b>`, 'info');
     }
   } catch (e) {
     showMsg('ppobMsg', '❌ ' + (e.message || e), 'err');
@@ -1533,7 +1555,7 @@ function renderRekap() {
         <span class="badge ${cls}">${o.status || 'Pending'}</span>
       </div>
       <div style="font-size:12px;margin-top:3px;">Tujuan: <b>${o.targetNumber}</b> • ${rupiah(o.totalCharge || 0)}${rekapScope === 'agen' ? ` • ${o.userBrand || o.userName} (+${rupiah(o.masterMarkup || 0)})` : ''}</div>
-      <div style="font-size:11px;color:var(--muted);margin-top:2px;">${o.replyMessage || new Date(o.createdAt || Date.now()).toLocaleString('id-ID')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px;">${o.replyMessage || ((o.status || 'Pending') === 'Pending' ? 'Transaksi sedang di proses, mohon menunggu' : new Date(o.createdAt || Date.now()).toLocaleString('id-ID'))}</div>
     </div>`;
   }).join('');
 }
@@ -2786,6 +2808,39 @@ async function konfirmasiLaporanMasuk(reportId, decision) {
   alert(decision === 'admit'
     ? '✅ Konfirmasi diterima. Admin akan menindaklanjuti penyelesaian.'
     : '⚠️ Bantahan terkirim ke Admin untuk diperiksa bersama bukti.');
+}
+</script>
+
+
+<!-- MODAL NOTIFIKASI AUTO-REPLY TRANSAKSI -->
+<div id="mpAutoReplyModal" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this) closeMpAutoReplyPopup()">
+  <div id="mpAutoReplyCard" style="background:#fff;border-radius:16px;max-width:400px;width:100%;padding:20px;text-align:center;border:3px solid #10b981;">
+    <div id="mpAutoReplyIcon" style="font-size:44px;line-height:1;">✅</div>
+    <h3 id="mpAutoReplyTitle" style="margin:8px 0 10px;color:#065f46;font-size:18px;">Transaksi Berhasil!</h3>
+    <div id="mpAutoReplyText" style="font-size:13px;color:#1e293b;line-height:1.55;background:#f8fafc;border-radius:10px;padding:12px;border:1px solid #e2e8f0;text-align:left;"></div>
+    <button type="button" class="success" style="width:100%;margin-top:14px;font-weight:800;padding:11px;" onclick="closeMpAutoReplyPopup()">OK, Mengerti</button>
+  </div>
+</div>
+<script>
+function showMpAutoReplyPopup(isOk, text) {
+  const modal = document.getElementById('mpAutoReplyModal');
+  const card = document.getElementById('mpAutoReplyCard');
+  const icon = document.getElementById('mpAutoReplyIcon');
+  const title = document.getElementById('mpAutoReplyTitle');
+  const body = document.getElementById('mpAutoReplyText');
+  if (!modal) return;
+  if (card) card.style.borderColor = isOk ? '#10b981' : '#ef4444';
+  if (icon) icon.textContent = isOk ? '✅' : '❌';
+  if (title) {
+    title.textContent = isOk ? 'Transaksi Berhasil!' : 'Transaksi Gagal';
+    title.style.color = isOk ? '#065f46' : '#991b1b';
+  }
+  if (body) body.textContent = text;
+  modal.classList.remove('hidden');
+}
+function closeMpAutoReplyPopup() {
+  const modal = document.getElementById('mpAutoReplyModal');
+  if (modal) modal.classList.add('hidden');
 }
 </script>
 
