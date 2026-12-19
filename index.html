@@ -1432,9 +1432,11 @@ async function daftarkanAgenBaru() {
       labaMarkup: 0,
       createdAt: Date.now()
     });
-    const link = `${location.origin}${location.pathname}?brand=${brandSlug}`;
-    const waText = `Halo Kak ${name}! Akun Agen Pulsa *${brandName}* sudah aktif.\nBuka link ini lalu Install jadi aplikasi:\n${link}\n\nLogin Pertama:\nNo WA: ${phone}\nPIN Sementara: ${pin}\n*(Saat pertama login, Anda wajib mengganti PIN dengan PIN pribadi baru)*`;
-    showMsg('newAgenMsg', `✅ Agen <b>${brandName}</b> aktif!<br>Link: <input readonly value="${link}" style="margin:6px 0;" onclick="this.select()"><div class="flex"><button class="small" onclick="navigator.clipboard?.writeText('${link}');alert('Link disalin!')">📋 Salin Link</button><a href="https://wa.me/${normWa62(phone)}?text=${encodeURIComponent(waText)}" target="_blank"><button type="button" class="success small">📱 Kirim WA</button></a></div>`, 'ok');
+    const mpBaseUrl = 'https://master-pulsa.vercel.app';
+    const link = `${mpBaseUrl}/?brand=${brandSlug}`;
+    const masterLink = `${mpBaseUrl}/?brand=${currentMpUser.brandSlug || brandSlug}`;
+    const waText = `Halo Kak ${name}! Akun Agen Pulsa *${brandName}* (${currentMpUser.brandName || currentMpUser.name}) sudah aktif.\nBuka link khusus aplikasi berikut lalu Install ke layar utama HP:\n${link}\n\nLogin Pertama:\nNo WA: ${phone}\nPIN Sementara: ${pin}\n*(Saat pertama login, Anda wajib mengganti PIN dengan PIN pribadi baru)*`;
+    showMsg('newAgenMsg', `✅ Agen <b>${brandName}</b> berhasil didaftarkan!<br><div style="margin-top:8px;padding:10px;background:#ecfdf5;border:1px solid #10b981;border-radius:10px;"><div style="font-size:12px;font-weight:800;color:#065f46;">🔗 Link Khusus Agen (${brandName}):</div><input readonly value="${link}" style="margin:6px 0;font-size:12px;background:#fff;" onclick="this.select()"><div class="flex" style="gap:6px;"><button type="button" class="small" style="flex:1;" onclick="navigator.clipboard?.writeText('${link}');alert('Link Agen disalin!')">📋 Salin Link Agen</button><a href="https://wa.me/${normWa62(phone)}?text=${encodeURIComponent(waText)}" target="_blank" style="flex:1;"><button type="button" class="success small" style="width:100%;">📱 Kirim ke WA Agen</button></a></div><div style="font-size:11px;color:#047857;margin-top:8px;">Link Master Anda: <b>${masterLink}</b></div></div>`, 'ok');
     document.getElementById('newAgenName').value = '';
     document.getElementById('newAgenBrand').value = '';
     document.getElementById('newAgenPhone').value = '';
@@ -1450,7 +1452,7 @@ function renderMyAgents() {
   const el = document.getElementById('myAgenList');
   if (myAgentsList.length === 0) { el.innerHTML = '<p style="color:var(--muted);font-size:12px;">Belum ada agen terdaftar.</p>'; return; }
   el.innerHTML = myAgentsList.map(a => {
-    const link = `${location.origin}${location.pathname}?brand=${a.brandSlug || ''}`;
+    const link = `https://master-pulsa.vercel.app/?brand=${a.brandSlug || ''}`;
     return `<div class="item-row">
       <div class="flex" style="justify-content:space-between;">
         <b>${a.brandName || a.name}</b>
