@@ -558,6 +558,24 @@
 
 <script>
 const WORKER_URL = 'https://tokomodern-ppob-webhook.kh7414589.workers.dev';
+
+function notifyAdminMpBg(title, details){
+  try {
+    if (typeof WORKER_URL !== 'undefined' && WORKER_URL) {
+      fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'admin-event-notify',
+          title: title || 'NOTIFIKASI MASTER PULSA',
+          details: details || '',
+          source: 'MASTER PULSA'
+        })
+      }).catch(e => console.warn('notifyAdminMpBg err', e));
+    }
+  } catch (e) {}
+}
+
 const SYSTEM_FEE = 100;
 const MAX_MARKUP = 200;
 const MIN_PINDAH_LABA = 10000;
@@ -950,6 +968,7 @@ async function submitMasterRegistration() {
       bankHolder: '',
       createdAt: Date.now()
     });
+    notifyAdminMpBg('PENDAFTARAN MASTER PULSA BARU', `Ada pendaftaran Master Pulsa baru. Silakan cek menu Master Pulsa di Admin Toko Modern.`);
     showMsg('regMsg', '✅ Pendaftaran <b>' + brandName + '</b> berhasil dikirim! Menunggu verifikasi Admin Toko Modern. Setelah disetujui, Admin akan mengirimkan link instalasi aplikasi Anda.', 'ok');
     document.getElementById('regName').value = '';
     document.getElementById('regBrandName').value = '';
@@ -1322,6 +1341,7 @@ async function buatTagihanTopupAutoMp() {
       createdAt: now,
       expiresAt
     });
+    notifyAdminMpBg('TOP UP DEPOSIT MASTER PULSA', `Pemohon: ${currentMpUser?.name || '-'} (${currentMpUser?.phone || '-'})\nCek menu Top Up di Admin Toko Modern.`);
     lastAutoTopupExactMp = exactAmount;
     document.getElementById('autoTopupBillBoxMp').classList.remove('hidden');
     document.getElementById('autoTopupExactTextMp').textContent = rupiah(exactAmount);
