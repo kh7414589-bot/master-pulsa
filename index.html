@@ -2532,7 +2532,7 @@ async function beliAplikasiBermanfaat(prodId) {
     }
 
     // 5. Catat di koleksi orders Toko Modern agar terekap penuh di Admin Toko Modern
-    await db.collection('orders').add({
+    const mpOrderRef = await db.collection('orders').add({
       source: 'master_pulsa_app',
       brandName: currentMpUser.brandName || 'MASTER PULSA',
       userId: currentMpUser.id,
@@ -2554,6 +2554,14 @@ async function beliAplikasiBermanfaat(prodId) {
       paymentMethod: 'Deposit Master Pulsa',
       createdAt: Date.now()
     });
+
+    if ((assignedCode || p.link) && typeof WORKER_URL !== 'undefined' && WORKER_URL) {
+      fetch(WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'digital-app-notify', orderId: mpOrderRef.id })
+      }).catch(e => console.warn('mp digital-app-notify err', e));
+    }
 
     let infoMsg = `✅ Berhasil membeli "${p.name}"!\nSaldo Deposit terpotong: ${rupiah(bayarDeposit)} (Untung langsung 10%: ${rupiah(diskonAgen)}).`;
     if (assignedCode) infoMsg += `\n🔑 Kode Akses: ${assignedCode}`;
